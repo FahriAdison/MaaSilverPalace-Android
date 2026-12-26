@@ -21,6 +21,7 @@ from maa.tasker import Tasker
 
 from .coffeehouse import CoffeeConfig, CoffeeSessionLoopAction, CoffeeWalkToCounterAction
 from .device import LOCAL_RESOURCE_DIR, PROJECT_ROOT, DeviceTarget, ensure_ocr_symlink
+from .farming import FarmAjangUjiAction, FarmConfig
 from .logger import RunLogger
 from .safety import is_blocked_event_tab, is_redline_text
 
@@ -379,6 +380,7 @@ def build_tasker(
     metrics: Optional[dict[str, str]] = None,
     device_target: Optional[DeviceTarget] = None,
     coffee_config: Optional[CoffeeConfig] = None,
+    farm_config: Optional[FarmConfig] = None,
 ) -> tuple[Resource, Tasker, PipelineLogSink]:
     ensure_ocr_symlink(logger)
     shared_metrics = metrics if metrics is not None else {}
@@ -394,6 +396,7 @@ def build_tasker(
     res.register_custom_recognition("SP_EventTabBlocked", EventTabBlockedReco(logger))
     res.register_custom_action("SP_CoffeeWalkToCounter", CoffeeWalkToCounterAction(logger, device_target))
     res.register_custom_action("SP_CoffeeSessionLoop", CoffeeSessionLoopAction(logger, coffee_config, shared_metrics))
+    res.register_custom_action("SP_FarmAjangUjiLoop", FarmAjangUjiAction(logger, device_target, farm_config, shared_metrics))
     if not res.post_bundle(str(resource_dir)).wait().succeeded:
         raise RuntimeError(f"Gagal load resource bundle: {resource_dir}")
     tasker = Tasker()

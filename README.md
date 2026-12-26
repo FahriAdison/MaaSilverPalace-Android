@@ -48,6 +48,11 @@ $PY runner.py --task coffee --max-coffee-runs 1
 $PY runner.py --task coffee --max-coffee-runs 1 --coffee-skip-reward  # uji tanpa klaim Waktu Luang
 $PY runner.py --task coffee --coffee-stage 1 --max-coffee-runs 3      # stage 1..6 (0=tertinggi terbuka)
 
+# Opt-in auto-farm Ajang Uji Persiapan Harian (tidak masuk --task all)
+$PY runner.py --task farm                                             # both (bagi rata 180 Vitality)
+$PY runner.py --task farm --farm-stage exp --farm-vitality 90 --farm-tier 1
+$PY runner.py --task farm --farm-stage motive --farm-vitality 90 --farm-tier auto
+
 # Opsi tambahan
 $PY runner.py --task all --input adbshell --log-file run.log
 ```
@@ -75,6 +80,7 @@ $PY runner.py --task all --input adbshell --log-file run.log
 | `freetime` | `SP_ReadFreeTime` | **Lulus live (read-only)** | `13.26s`. Membaca `Waktu Luang: X/300` di `Kabar Kota` (tanpa klik `+`). |
 | `farming` | `SP_DailyFarmingCheck` | **Lulus live (read-only)** | `10.76–11.01s`. Membaca `Vitality: X/240` tanpa menekan `+` refill atau memulai battle. |
 | `coffee` *(opt-in)* | `SP_AutoCoffeehouse` | **Lulus live (`claim` & `skip`)** | Zero-OCR OpenCV self-template (`0.84–0.95`). Live claim Stage 1 **`14` gelas, `+4000 Ounce`, `3` daun (`-4 Waktu Luang`)**; live skip-reward E2E **`112.11s`** (`runs=1, claimed=0, cups=14` -> `SP_InWorld_Anchor`). Auto-skip bila `Waktu Luang < biaya`. |
+| `farm` *(opt-in)* | `SP_FarmAjangUji` | **Modul siap (alur teruji live)** | Auto-farm `Persiapan Harian` (`Combat Training` / `Motive Analysis`) memakai Vitality normal (`×2=60`, `×1=30`, nol refill). Auto-turun tier pada `auto`, `Batal` pada dialog `Ganti Mode` (Parry assist), handle layar `Ajang Uji Berhasil` (`Keluar`). |
 
 ### Aturan Keamanan Akun (Hard Redlines)
 - **Tidak pernah** menyentuh `Revelation` (gacha), `Toko`, `Argent Docks`, `Pembelian Level`, `Buka Beacon of Truth`, ikon `+` refill Vitality/`Waktu Luang`, `Merengkuh Gemintang`, `Debut Rekan`, `Bersihkan Mail` / `Hapus`, atau `Beli Jon's Pizza`.
@@ -91,6 +97,7 @@ runner.py                     # CLI runner
 agent/
   coffeehouse.py              # Solver 2D Kedai Kopi (self-template OpenCV) & CustomAction
   device.py                   # Auto-detect & dedup ADB (ro.serialno), landscape reconnect, MinicapStream + Maatouch, Gboard guard
+  farming.py                  # Auto-farm opt-in Ajang Uji (Persiapan Harian) & CustomAction
   logger.py                   # Format log [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[ERROR]
   safety.py                   # Redline patterns, Peristiwa Kota whitelist/blocklist & konstanta package/IME
   tasks.py                    # Wrapper Tasker + CustomRecognition/Action

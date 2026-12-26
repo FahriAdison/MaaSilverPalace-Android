@@ -15,6 +15,7 @@ from agent.device import (
     foreground_package,
     launch_game,
 )
+from agent.farming import FarmConfig
 from agent.logger import RunLogger
 from agent.safety import GAME_ACTIVITY, GAME_PACKAGE
 from agent.tasks import TaskResult, build_tasker, run_pipeline_task
@@ -31,6 +32,7 @@ TASK_REGISTRY: dict[str, tuple[str, float, str]] = {
     "freetime": ("SP_ReadFreeTime", 75.0, "Baca Waktu Luang (X/300) read-only di Kabar Kota"),
     "farming": ("SP_DailyFarmingCheck", 75.0, "Cek Vitality/Stamina read-only di Agenda -> Ajang Uji"),
     "coffee": ("SP_AutoCoffeehouse", 240.0, "Auto Kedai Kopi 2D opt-in (hemat/guard Waktu Luang)"),
+    "farm": ("SP_FarmAjangUji", 600.0, "Auto-farm Ajang Uji opt-in (Combat Training / Motive Analysis)"),
 }
 
 TASK_GROUPS: dict[str, list[str]] = {
@@ -110,6 +112,24 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="Mainkan Kedai Kopi tanpa mengklaim hadiah Waktu Luang ('Lewati dan Keluar')",
     )
     parser.add_argument(
+        "--farm-stage",
+        choices=("exp", "motive", "both"),
+        default="both",
+        help="Target stage Persiapan Harian untuk --task farm (default: both)",
+    )
+    parser.add_argument(
+        "--farm-vitality",
+        type=int,
+        default=180,
+        help="Batas pemakaian Vitality untuk --task farm (default: 180, kelipatan 30)",
+    )
+    parser.add_argument(
+        "--farm-tier",
+        choices=("auto", "1", "2", "3"),
+        default="auto",
+        help="Tingkat kesulitan --task farm (auto=turun 1 tier jika gagal; default: auto)",
+    )
+    parser.add_argument(
         "--log-file",
         type=Path,
         default=None,
@@ -156,12 +176,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         stage=args.coffee_stage,
         skip_reward=args.coffee_skip_reward,
     )
+    farm_cfg = FarmConfig(
+        stage=args.farm_stage,
+        target_vitality=max(0, args.farm_vitality),
+        tier=args.farm_tier,
+    )
     _, tasker, sink = build_tasker(
         ctrl,
         logger,
         metrics=metrics,
         device_target=target,
         coffee_config=coffee_cfg,
+        farm_config=farm_cfg,
     )
 
     results: list[TaskResult] = []
@@ -200,6 +226,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"  - Waktu Luang  : {metrics['waktu_luang']}")
         if "coffee_summary" in metrics:
             print(f"  - Kedai Kopi   : {metrics['coffee_summary']}")
+        if "farm_summary" in metrics:
+            print(f"  - Auto-Farm    : {metrics['farm_summary']}")
     return 0 if all_ok else 1
 
 
