@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from agent.coffeehouse import CoffeeConfig
 from agent.device import (
     connect_controller,
     discover_devices,
@@ -29,6 +30,7 @@ TASK_REGISTRY: dict[str, tuple[str, float, str]] = {
     "newspaper": ("SP_DailyNewspaper", 90.0, "Terbitkan Daily Newspaper (Telusuri, +20,000 Ounce gratis)"),
     "freetime": ("SP_ReadFreeTime", 75.0, "Baca Waktu Luang (X/300) read-only di Kabar Kota"),
     "farming": ("SP_DailyFarmingCheck", 75.0, "Cek Vitality/Stamina read-only di Agenda -> Ajang Uji"),
+    "coffee": ("SP_AutoCoffeehouse", 240.0, "Auto Kedai Kopi 2D opt-in (hemat/guard Waktu Luang)"),
 }
 
 TASK_GROUPS: dict[str, list[str]] = {
@@ -91,6 +93,23 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="Tampilkan daftar task & grup yang tersedia lalu keluar",
     )
     parser.add_argument(
+        "--max-coffee-runs",
+        type=int,
+        default=3,
+        help="Batas sesi Kedai Kopi untuk --task coffee (default: 3)",
+    )
+    parser.add_argument(
+        "--coffee-stage",
+        type=int,
+        default=1,
+        help="Stage Operasional Biasa untuk --task coffee (1-6, 0=tertinggi terbuka; default: 1)",
+    )
+    parser.add_argument(
+        "--coffee-skip-reward",
+        action="store_true",
+        help="Mainkan Kedai Kopi tanpa mengklaim hadiah Waktu Luang ('Lewati dan Keluar')",
+    )
+    parser.add_argument(
         "--log-file",
         type=Path,
         default=None,
@@ -132,7 +151,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     logger.step(f"Backend aktif: screencap={sm_used}, input={im_used}")
 
     metrics: dict[str, str] = {}
-    _, tasker, sink = build_tasker(ctrl, logger, metrics=metrics)
+    coffee_cfg = CoffeeConfig(
+        max_runs=max(0, args.max_coffee_runs),
+        stage=args.coffee_stage,
+        skip_reward=args.coffee_skip_reward,
+    )
+    _, tasker, sink = build_tasker(
+        ctrl,
+        logger,
+        metrics=metrics,
+        device_target=target,
+        coffee_config=coffee_cfg,
+    )
 
     results: list[TaskResult] = []
     try:
@@ -168,6 +198,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"  - Vitality     : {metrics['vitality']}")
         if "waktu_luang" in metrics:
             print(f"  - Waktu Luang  : {metrics['waktu_luang']}")
+        if "coffee_summary" in metrics:
+            print(f"  - Kedai Kopi   : {metrics['coffee_summary']}")
     return 0 if all_ok else 1
 
 

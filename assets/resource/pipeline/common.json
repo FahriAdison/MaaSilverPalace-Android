@@ -94,18 +94,18 @@
     "max_hit": 6
   },
   "SP_Overlay_Dismiss": {
-    "doc": "Tutup pop-up reward asli Android ID ('Diperoleh' / 'Tekan area kosong untuk menutup.') + variasi EN/ID",
+    "doc": "Tutup pop-up reward asli Android ID ('Diperoleh' + 'Tekan area kosong untuk menutup.') tanpa false-hit 'Item Diperoleh' di Kedai Kopi",
     "recognition": {
       "type": "OCR",
       "param": {
-        "expected": "(?i)(diperoleh|berhasil\\s*diklaim|hadiah\\s*baru|claim\\s*successful|tekan\\s*(area|ruang|layar)|ketuk\\s*(area|ruang|layar|di\\s*mana|untuk\\s*melanjut)|tap\\s*(blank|anywhere|to\\s*continue|to\\s*close)|rewards?\\s*obtained)",
+        "expected": "(?i)(^diperoleh$|berhasil\\s*diklaim|hadiah\\s*baru|claim\\s*successful|tekan\\s*(area|ruang|layar)|ketuk\\s*(area|ruang|layar|di\\s*mana|untuk\\s*melanjut)|tap\\s*(blank|anywhere|to\\s*continue|to\\s*close)|rewards?\\s*obtained)",
         "roi": [240, 120, 800, 580]
       }
     },
     "action": {
       "type": "Click",
       "param": {
-        "target": [630, 645, 20, 20]
+        "target": [630, 560, 20, 20]
       }
     },
     "post_delay": 1200,
@@ -256,6 +256,39 @@
       "SP_StartupAndLogin"
     ]
   },
+  "SP_Refill_Cancel": {
+    "doc": "Hard guard: bila modal refill ('Tambahkan Waktu Luang' / 'Pulihkan Vitality') terbuka, WAJIB klik 'Batal' (tidak pernah 'Konfirmasi')",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "refill_hdr",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)(tambahkan\\s*waktu\\s*luang|pulihkan\\s*vitality|isi\\s*ulang\\s*(energi|stamina|vitality))",
+                "roi": [200, 100, 560, 120]
+              }
+            }
+          },
+          {
+            "sub_name": "cancel_btn",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)^(batal|cancel)$",
+                "roi": [340, 505, 280, 75]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [480, 538, 32, 16] } },
+    "post_delay": 1500,
+    "max_hit": 2
+  },
   "SP_ReturnToHome_Loop": {
     "recognition": { "type": "DirectHit" },
     "action": { "type": "DoNothing" },
@@ -263,8 +296,11 @@
     "next": [
       "SP_InWorld_Anchor",
       "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Refill_Cancel",
       "[JumpBack]SP_Loading_Wait",
       "[JumpBack]SP_News_ConfirmLeave",
+      "[JumpBack]SP_Coffee_ConfirmLeave",
+      "[JumpBack]SP_Coffee_SettlementExit",
       "[JumpBack]SP_Tutorial_NextOrConfirm",
       "[JumpBack]SP_Overlay_Dismiss",
       "[JumpBack]SP_ReturnWorld_HomeIcon",

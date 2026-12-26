@@ -1,0 +1,238 @@
+{
+  "SP_AutoCoffeehouse": {
+    "doc": "Opt-in Kedai Kopi (Coffeehouse 2D): Overworld -> Kabar Kota -> Aktivitas Hiburan -> Pindah Cepat -> jalan ke konter -> loop match self-template OpenCV -> pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Coffee_EnterStep"
+    ]
+  },
+  "SP_Coffee_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 90000,
+    "next": [
+      "SP_Coffee_LobbyReady",
+      "[JumpBack]SP_Coffee_WalkAndInteract",
+      "[JumpBack]SP_Coffee_FastTravel",
+      "[JumpBack]SP_Coffee_ClickCoffeeCard",
+      "[JumpBack]SP_Coffee_OpenEntertainment",
+      "[JumpBack]SP_FreeTime_ClickTile",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Coffee_OpenEntertainment": {
+    "doc": "Di Kabar Kota, ketuk kartu 'Aktivitas Hiburan' (640, 300)",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "city_trends_hdr",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)kabar\\s*kota|city\\s*trends",
+                "roi": [80, 15, 160, 52]
+              }
+            }
+          },
+          {
+            "sub_name": "ent_card",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)aktivitas\\s*hiburan|universal\\s*affairs",
+                "roi": [460, 220, 360, 180]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [630, 290, 24, 24] } },
+    "post_delay": 1800,
+    "max_hit": 2
+  },
+  "SP_Coffee_ClickCoffeeCard": {
+    "doc": "Di daftar Aktivitas Hiburan, ketuk kartu 'Kedai Kopi' (180, 400)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)kedai\\s*kopi|coffee\\s*house",
+        "roi": [80, 220, 260, 260]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [170, 385, 24, 24] } },
+    "post_delay": 2200,
+    "max_hit": 2
+  },
+  "SP_Coffee_FastTravel": {
+    "doc": "Di pin Peta Dunia Kedai Kopi, ketuk tombol 'Pindah Cepat' [910,635,165,50]",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)pindah\\s*cepat|fast\\s*travel",
+        "roi": [880, 625, 220, 65]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [982, 654, 26, 20] } },
+    "post_delay": 12000,
+    "max_hit": 2
+  },
+  "SP_Coffee_WalkAndInteract": {
+    "doc": "Di Overworld dekat konter (terlihat floating text 'Kedai Kopi'), jalankan adb swipe maju lalu ketuk prompt interaksi",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "in_world",
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": "hud_attack_core.png",
+                "roi": [960, 490, 110, 100],
+                "threshold": 0.72
+              }
+            }
+          },
+          {
+            "sub_name": "coffee_label",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)kedai\\s*kopi|coffee\\s*house",
+                "roi": [360, 200, 560, 300]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "SP_CoffeeWalkToCounter",
+        "custom_action_param": {}
+      }
+    },
+    "post_delay": 1200,
+    "max_hit": 3
+  },
+  "SP_Coffee_LobbyReady": {
+    "doc": "Terverifikasi di Lobby Kedai Kopi ('Kedai Kopi' + 'Operasional Biasa')",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "header",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)kedai\\s*kopi",
+                "roi": [90, 18, 160, 52]
+              }
+            }
+          },
+          {
+            "sub_name": "tab",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)operasional\\s*biasa",
+                "roi": [80, 68, 220, 52]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "SP_CoffeeSessionLoop",
+        "custom_action_param": {}
+      }
+    },
+    "post_delay": 1000,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ],
+    "on_error": [
+      "SP_ReturnToHome"
+    ]
+  },
+  "SP_Coffee_ConfirmLeave": {
+    "doc": "Konfirmasi modal 'Tutup Kedai / Tinggalkan Kedai Kopi?' -> klik 'Tinggalkan' (780, 446)",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "msg",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)(tutup\\s*kedai|tinggalkan\\s*kedai\\s*kopi)",
+                "roi": [380, 220, 520, 180]
+              }
+            }
+          },
+          {
+            "sub_name": "leave_btn",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)^tinggalkan$",
+                "roi": [640, 405, 280, 85]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [765, 438, 30, 16] } },
+    "post_delay": 2000,
+    "max_hit": 2
+  },
+  "SP_Coffee_SettlementExit": {
+    "doc": "Keluar aman dari layar 'Operasional Selesai' / 'Operasional Gagal' lewat tombol kiri ('Lewati dan Keluar' / 'Keluar', overlap aman x=380..420)",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "sett_hdr",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)operasional\\s*(selesai|gagal)",
+                "roi": [420, 125, 440, 70]
+              }
+            }
+          },
+          {
+            "sub_name": "left_exit",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)(lewati|keluar)",
+                "roi": [230, 625, 310, 65]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [380, 654, 40, 18] } },
+    "post_delay": 2400,
+    "max_hit": 3
+  }
+}

@@ -155,15 +155,24 @@ Tab atas `Agenda` (`y ≈ 113`): **`Jelajah Kota`** `(165, 113)` · **`Ajang Uji
 
 ## 5. Rekomendasi Urutan Pengembangan **Phase 4B+**
 
-1. **Phase 4B — Quick Wins Tier 1 (Zero-Risk, Nilai Tertinggi)**:
+1. **Phase 4B — Quick Wins Tier 1 (Selesai — Commit `6e584e0`)**:
    - **`ReconnectGuard`** (`Kode Error: 66` → `Konfirmasi` → auto-run `SP_StartupAndLogin`).
-   - **`ClaimAchievements`** (`Menu P2 -> Pencapaian -> Ambil Semua [1060, 652]`) — langsung ada titik merah live!
-   - **`DailyNewspaper`** (`Menu P2 -> Telusuri`, pilih 4 artikel & terbitkan untuk **`+20,000 Ounce` gratis/hari**, pastikan keluar lewat `Close X`!).
-   - **`ReadFreeTime`** (baca `Waktu Luang: 69/300` di `Kabar Kota` sebagai ringkasan bareng `Vitality`!).
+   - **`ClaimAchievements`** (`Menu P2 -> Pencapaian -> Ambil Semua [1060, 652]`) — live-verified **`+55 Crystal`**.
+   - **`DailyNewspaper`** (`Menu P2 -> Telusuri`, drag 4 slot dengan Slot 4 target `(640, 580)` → `Serahkan Plat Cetak` `[881,653,191,27]` → `Konfirmasi` `[740,431,86,24]` → `Berhasil Diterbitkan` → `Selesaikan Pekerjaan` `[998,651,146,25]` → `Diperoleh 20000`, keluar via `Close X`!).
+   - **`ReadFreeTime`** (`Waktu Luang: X/300` di `Kabar Kota`).
    - **Whitelist tab `Peristiwa Kota`** (`Deduksi 14 Hari` + `Jejak Pertumbuhan`) & **hard-block** `Merengkuh Gemintang` / `Debut Rekan`.
-2. **Phase 4C — Pengujian Ulang State *Unclaimed* (Saat Reset Harian)**:
-   - Rekam & verifikasi cabang klik aktif pada `Mail`, `Jelajah Kota` (milestone emas + tombol `Klaim`), `Properti Kota` (`> 0`), dan `Peristiwa Kota`.
-3. **Phase 4D — Mini-Game 2D Opt-In (Paling Realistis di Android)**:
-   - Port **`Kedai Kopi` (Coffeehouse)** terlebih dahulu karena pure 2D, tidak ada penalti kelebihan topping, dan jauh lebih ringan dibanding auto-combat 3D.
-4. **Phase 5 (Opsional) — `Ajang Uji` / `Bounty` Combat Sederhana**:
-   - Hanya dikerjakan setelah user siap menurunkan grafik Redfinger (`Beban perangkat: Berlebih` → Sedang/Rendah) agar frame rate & deteksi QTE stabil, dan wajib default **off / opt-in** dengan reserve floor `Vitality`.
+2. **Phase 4C — Hardening Pop-up & Recovery (Selesai — Commit `7a24818`)**:
+   - Regex `Diperoleh` / `Tekan area kosong untuk menutup.`, `SP_News_ConfirmLeave` (`Tinggalkan Plat Cetak`), `Close X` fallback, `ReconnectGuard` di seluruh node entry, dan auto-reconnect landscape untuk `MinicapStream`.
+3. **Phase 4D — `Kedai Kopi` / Coffeehouse 2D Opt-In (Selesai)**:
+   - **Rute masuk**: `Kabar Kota` → `Aktivitas Hiburan (640,300)` → `Kedai Kopi (180,400)` → `Pindah Cepat (994,664)` → jalan maju via `adb shell input swipe 226 560 226 455 1500` → tap prompt `Kedai Kopi [719,367,83,23]`.
+   - **Lobby**: `Waktu Luang` `[1012,16,74,42]` (berhenti kiri ikon `+` di `x=1090`), stage card `y=[182,271,361,447,538,626]` (unlocked `card_mean=175–189` vs locked `83–88`), biaya `[740,178,220,48]`, `Mulai (1036,616)`. Keluar via `Close X (1184,39)` memunculkan modal **`Tutup Kedai` / `Tinggalkan Kedai Kopi?`** → `Tinggalkan (780,446)`.
+   - **Match 2D (shifted left vs PC)**: Exit door `(84,36)`, order row `y=[200,320,440]`, slot `x=[(178..234),(248..304),(318..374)]`, right panel `x=[945,1055,1165]` (`Step 1` radio single-select Biji Kopi `y=220` & Ukuran Gelas `y=410`; `Step 2` checkbox Bahan Dasar `y=220`, Sirop `y=405`, Krim `y=545`), `Berikutnya (1055,646)` (ON: `max~235/p95~147` vs OFF: `max<=112/p95<=80`). Kelebihan topping tidak dikurangi skor.
+   - **Settlement & Refill Safety Trap**:
+     - `Operasional Selesai` menampilkan teks statis **`Item Diperoleh`** (JANGAN dicocokkan oleh `SP_Overlay_Dismiss`!) dan **`Waktu Luang +`** berada di `(1185..1198, 26..52)` — **persis di koordinat `Close X (1184,39)` Lobby!**
+     - Sebelum klaim: `Lewati dan Keluar` `(357,664)`, `Tantang Ulang` `(640,664)`, `Ambil Hadiah` `(921,664)`. Setelah klaim: tombol kiri berubah menjadi **`Keluar`** `(427,664)` (overlap aman kedua tombol: `(398,663)`).
+     - Modal **`Tambahkan Waktu Luang`** (`Batal` `[474,533,46,25]`, `Konfirmasi` `[740,533,85,24]`) kini dijaga keras oleh `SP_Refill_Cancel` & `REDLINE_PATTERNS`.
+   - **Hasil live Stage 1**: `cups=14`, `3 daun`, **`+4000 Ounce` (`-4 Waktu Luang`, `75 -> 71`)**; skip-reward E2E **`112.11s`** → `SP_InWorld_Anchor`.
+4. **Phase 5 (Opsional) — Pengujian State *Unclaimed* & Combat/Bounty**:
+   - Awasi cabang aktif `Mail`, `Jelajah Kota`, `Properti Kota` saat reset harian berikutnya.
+   - Uji `Kedai Kopi` Stage 2–6 jika QTE muncul (debug frame otomatis tersimpan di `scratch/coffee/`).
+   - `Ajang Uji` / `Riwayat Bounty` combat 3D hanya disarankan setelah grafik Redfinger diturunkan dari `Beban perangkat: Berlebih`.

@@ -25,19 +25,28 @@ $PY runner.py --list
 # Cek koneksi & daftar task tanpa mengirim aksi (aman)
 $PY runner.py --task all --dry-run
 
-# Jalankan seluruh rutinitas harian (Phase 1 + Phase 2)
+# Jalankan seluruh rutinitas harian (zero-spend; coffee tetap opt-in)
 $PY runner.py --task all
 
-# Jalankan modul tertentu
-$PY runner.py --task phase1     # startup + mail
-$PY runner.py --task daily      # mail + roam + estate + pass + farming
-$PY runner.py --task startup    # lewati Title Screen -> Overworld
-$PY runner.py --task home       # recovery universal -> Overworld
-$PY runner.py --task mail       # Mail + Peristiwa Kota
-$PY runner.py --task roam       # Agenda -> Jelajah Kota
-$PY runner.py --task estate     # Properti Kota
-$PY runner.py --task pass       # Truthfinder's Warrant (Riwayat & Jurnal)
-$PY runner.py --task farming    # Cek Vitality (read-only) di Agenda -> Ajang Uji
+# Jalankan grup atau modul tertentu
+$PY runner.py --task phase1        # startup + mail
+$PY runner.py --task phase4b       # achievements + newspaper + freetime + mail
+$PY runner.py --task daily         # mail + roam + estate + pass + achievements + newspaper + freetime + farming
+$PY runner.py --task startup       # lewati Title Screen -> Overworld
+$PY runner.py --task home          # recovery universal -> Overworld
+$PY runner.py --task mail          # Mail + Peristiwa Kota (whitelist aman)
+$PY runner.py --task roam          # Agenda -> Jelajah Kota
+$PY runner.py --task estate        # Properti Kota
+$PY runner.py --task pass          # Truthfinder's Warrant (Riwayat & Jurnal)
+$PY runner.py --task achievements  # Menu P2 -> Pencapaian (Ambil Semua aktif)
+$PY runner.py --task newspaper     # Menu P2 -> Telusuri (+20,000 Ounce gratis/hari)
+$PY runner.py --task freetime      # Baca Waktu Luang (X/300) read-only di Kabar Kota
+$PY runner.py --task farming       # Cek Vitality (read-only) di Agenda -> Ajang Uji
+
+# Opt-in mini-game 2D Kedai Kopi (tidak masuk --task all agar default tetap zero-spend)
+$PY runner.py --task coffee --max-coffee-runs 1
+$PY runner.py --task coffee --max-coffee-runs 1 --coffee-skip-reward  # uji tanpa klaim Waktu Luang
+$PY runner.py --task coffee --coffee-stage 1 --max-coffee-runs 3      # stage 1..6 (0=tertinggi terbuka)
 
 # Opsi tambahan
 $PY runner.py --task all --input adbshell --log-file run.log
@@ -55,17 +64,22 @@ $PY runner.py --task all --input adbshell --log-file run.log
 
 | Task CLI | Pipeline Entry | Status Live Test | Catatan |
 | :--- | :--- | :---: | :--- |
-| `startup` | `SP_StartupAndLogin` | **Lulus live (2× berturut-turut)** | Overworld check `1.25s`; Title Screen OCR (`TAP`/`TO`/`STAR` + `Keluar`) dan transisi loading teruji live. |
-| `home` | `SP_ReturnToHome` | **Siap / dipakai sebagai fallback** | Menutup pop-up aman, klik ikon `Home` `(1124, 39)` / `Close X` `(1184, 39)` sampai `SP_InWorld_Anchor` cocok. |
-| `mail` | `SP_ClaimMailAndCheckIn` | **Lulus live (2× berturut-turut)** | `18.27–18.52s`. `SP_MailClaimBright` skip `Ambil Semua` saat dimmed (`max=105`), cek `Peristiwa Kota`, lalu pulang ke Overworld. |
-| `roam` | `SP_ClaimDailyRoam` | **Lulus live** | `13.26s`. Membuka `Agenda -> Jelajah Kota`, tolak tombol `Pergi`, skip milestone biru yang sudah diklaim. |
-| `estate` | `SP_ClaimEstate` | **Lulus live** | `23.52s`. Handle tutorial 3 halaman (`Konfirmasi`), baca angka `Bisa Diklaim Sekarang` (`0 / 0` → skip klik). |
-| `pass` | `SP_ClaimDetectivePass` | **Lulus live** | `38.78s`. Masuk `Truthfinder's Warrant` → `Riwayat` (`Harian`/`Mingguan`/`Periode Ini`) → `Jurnal`, ROI `Ambil Semua` terkunci ketat di `[700, 628, 240, 60]` (jauh dari tombol berbayar). |
-| `farming` | `SP_DailyFarmingCheck` | **Lulus live (read-only)** | `11.01s`. Membaca `Vitality` (`176/240` → `~5× stage @ 30`) tanpa menekan ikon `+` refill atau memulai battle. |
+| `startup` | `SP_StartupAndLogin` | **Lulus live (cold-start & 2× warm)** | Warm `1.25s`; cold-start `57.55s`–`70.58s` (`TAP`/`TO`/`START` + `Loading_Wait` -> `SP_InWorld_Anchor`). |
+| `home` | `SP_ReturnToHome` | **Lulus live (berbagai layar)** | `5.75s` (Peta), `6.51s` (Menu P1), `9.76s` (dismiss `Diperoleh`), `39.29s` (`Tutup Kedai`), `54.28s` (`Operasional Selesai`). Memakai fallback `Close X` `(1184, 39)`, `SP_Refill_Cancel`, & `SP_Reconnect_Confirm`. |
+| `mail` | `SP_ClaimMailAndCheckIn` | **Lulus live (2× + whitelist 4B)** | `18.27–29.78s`. `SP_MailClaimBright` skip saat dimmed (`max=105`), `Peristiwa Kota` hanya whitelist `Deduksi 14 Hari` & `Jejak Pertumbuhan` (hard-block `Merengkuh Gemintang` & `Debut Rekan`). |
+| `roam` | `SP_ClaimDailyRoam` | **Lulus live** | `13.01–13.26s`. Membuka `Agenda -> Jelajah Kota`, tolak tombol `Pergi`, skip milestone biru yang sudah diklaim. |
+| `estate` | `SP_ClaimEstate` | **Lulus live** | `22.77–23.52s`. Handle tutorial 3 halaman (`Konfirmasi`), baca `Bisa Diklaim Sekarang` (`0 / 0` → skip klik). |
+| `pass` | `SP_ClaimDetectivePass` | **Lulus live** | `38.78–44.80s`. Masuk `Truthfinder's Warrant` → `Riwayat` (`Harian`/`Mingguan`/`Periode Ini`) → `Jurnal`, ROI `Ambil Semua` terkunci di `[700, 628, 240, 60]`. |
+| `achievements` | `SP_ClaimAchievements` | **Lulus live (klaim + skip)** | Klaim aktif **`+55 Crystal`** (`max=253, p90=233.0`), re-check idempoten `13.51s` (`[SKIP] max=24, p90=23.0`). |
+| `newspaper` | `SP_DailyNewspaper` | **Lulus live (terbit + skip)** | Terbit edisi harian **`+20,000 Ounce`** (drag 4 slot -> `Serahkan Plat Cetak` -> `Konfirmasi` -> `Selesaikan Pekerjaan`), re-check idempoten `27.27s` keluar via `Close X`. |
+| `freetime` | `SP_ReadFreeTime` | **Lulus live (read-only)** | `13.26s`. Membaca `Waktu Luang: X/300` di `Kabar Kota` (tanpa klik `+`). |
+| `farming` | `SP_DailyFarmingCheck` | **Lulus live (read-only)** | `10.76–11.01s`. Membaca `Vitality: X/240` tanpa menekan `+` refill atau memulai battle. |
+| `coffee` *(opt-in)* | `SP_AutoCoffeehouse` | **Lulus live (`claim` & `skip`)** | Zero-OCR OpenCV self-template (`0.84–0.95`). Live claim Stage 1 **`14` gelas, `+4000 Ounce`, `3` daun (`-4 Waktu Luang`)**; live skip-reward E2E **`112.11s`** (`runs=1, claimed=0, cups=14` -> `SP_InWorld_Anchor`). Auto-skip bila `Waktu Luang < biaya`. |
 
 ### Aturan Keamanan Akun (Hard Redlines)
-- **Tidak pernah** menyentuh `Revelation` (gacha), `Toko`, `Argent Docks`, `Pembelian Level`, `Buka Beacon of Truth`, ikon `+` refill Vitality, `Bersihkan Mail` / `Hapus`, atau `Beli Jon's Pizza`.
-- `SP_RedlineGuard` (`agent/safety.py`) tersedia sebagai guard teks moneter/destruktif ID/EN.
+- **Tidak pernah** menyentuh `Revelation` (gacha), `Toko`, `Argent Docks`, `Pembelian Level`, `Buka Beacon of Truth`, ikon `+` refill Vitality/`Waktu Luang`, `Merengkuh Gemintang`, `Debut Rekan`, `Bersihkan Mail` / `Hapus`, atau `Beli Jon's Pizza`.
+- `SP_Reconnect_Confirm` menangani disconnect (`Kode Error: 66`), dan `SP_Refill_Cancel` otomatis menekan **`Batal`** jika modal `Tambahkan Waktu Luang` / refill pernah terbuka (nol klik `Konfirmasi`).
+- `SP_RedlineGuard` & `SP_EventTabBlocked` (`agent/safety.py`) menjaga layar dan tab `Peristiwa Kota` dari teks moneter/gacha/destruktif ID/EN.
 - Jika task gagal atau timeout, screenshot error otomatis disimpan ke `scratch/errors/` (di-gitignore).
 
 ---
@@ -75,12 +89,13 @@ $PY runner.py --task all --input adbshell --log-file run.log
 ```text
 runner.py                     # CLI runner
 agent/
-  device.py                   # Auto-detect & dedup ADB (ro.serialno), MinicapStream + Maatouch, Gboard guard
+  coffeehouse.py              # Solver 2D Kedai Kopi (self-template OpenCV) & CustomAction
+  device.py                   # Auto-detect & dedup ADB (ro.serialno), landscape reconnect, MinicapStream + Maatouch, Gboard guard
   logger.py                   # Format log [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[ERROR]
-  safety.py                   # Redline patterns & konstanta package/IME
-  tasks.py                    # Wrapper Tasker + CustomRecognition (Mail/Estate/Roam/Vitality/Redline)
+  safety.py                   # Redline patterns, Peristiwa Kota whitelist/blocklist & konstanta package/IME
+  tasks.py                    # Wrapper Tasker + CustomRecognition/Action
 assets/resource/
-  pipeline/                   # common.json, startup.json, mail_checkin.json, daily_roam.json, estate.json, pass.json, farming.json
+  pipeline/                   # common, startup, mail_checkin, daily_roam, estate, pass, farming, achievements, newspaper, freetime, coffee (.json)
   image/                      # 4 template bersih (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
   model/ocr/                  # Symlink otomatis ke cache ppocr_v5 MaaMCP (di-gitignore)
 scratch/                      # Screenshot eksplorasi & error dumps (di-gitignore)
@@ -92,12 +107,14 @@ scratch/                      # Screenshot eksplorasi & error dumps (di-gitignor
 
 1. **Kondisi *unclaimed* yang belum sempat dijumpai live**:
    - Pada saat kalibrasi, `Mail`, `Deduksi 14 Hari`, `Jelajah Kota` (skor `130`), dan `Properti Kota` (`0/0`) sedang sudah diklaim/kosong. Cabang **skip** sudah teruji live; cabang **klik klaim aktif** pada layar-layar tersebut (termasuk warna lingkaran milestone emas yang belum diklaim dan dialog reward setelah klaim) sebaiknya diawasi pada reset harian pertama.
-2. **Eksekusi farming stage (`Ajang Uji` / auto-battle) belum diotomasi**:
-   - Modul `farming` saat ini sengaja *read-only* (baca Vitality & pulang). Otomasi combat/stage, `Rencana Bertahap`, `Papan Investigasi` (bounties), `Kopi`/Coffeehouse, `Scarlet Gambit`, dan `Hilbert's Hotel` berada di luar cakupan MVP harian awal.
+2. **Eksekusi farming stage (`Ajang Uji` / auto-battle) & `Kedai Kopi` Stage 2–6**:
+   - Modul `farming` tetap *read-only* (`Vitality`). Combat 3D, `Rencana Bertahap`, `Riwayat Bounty`, `Scarlet Gambit`, dan `Hilbert's Hotel` berada di luar cakupan saat ini.
+   - `coffee` telah terverifikasi live penuh pada Stage 1 (`Panduan Pemula`, termasuk pesanan multi-slot gelas + bahan dasar yang muncul di paruh akhir match). Stage 2–6 (termasuk potensi bar QTE suhu/busa) belum diuji live dan tetap memakai timeout/debug-frame guard di `scratch/coffee/`.
 3. **Bahasa & resolusi tetap**:
    - Pipeline dan template dikalibrasi untuk **Bahasa Indonesia** pada `1280×720` landscape. (Regex sudah menyertakan fallback EN dasar untuk beberapa label utama.)
 4. **Khas Redfinger CloudPhone**:
-   - Gunakan `MinicapStream` (`29.1 ms` avg) + `Maatouch` (atau `--input adbshell`). Jangan pakai `MinitouchAndAdbKey` (hang karena `/dev/input/event*` terkunci) atau `RawByNetcat` (timeout).
+   - Gunakan `MinicapStream` (`29.1 ms` avg) + `Maatouch` (atau `--input adbshell`). Jika `MinicapStream` terhubung saat perangkat masih portrait, `agent/device.py` menunggu rotasi landscape lalu melakukan reconnect otomatis agar tidak terjadi frame setengah hitam.
+   - Jangan pakai `MinitouchAndAdbKey` (hang karena `/dev/input/event*` terkunci) atau `RawByNetcat` (timeout).
    - Jangan jalankan `MaaMCP` bersamaan dengan `runner.py` (mencegah konflik daemon `minicap`/input).
    - IME default dijaga otomatis tetap **Gboard**.
    - `adb devices` di Redfinger dapat memunculkan dua alias (`emulator-5554` & `emulator-5556`) untuk `ro.serialno` yang sama; `runner.py` otomatis melakukan deduplikasi.
