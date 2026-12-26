@@ -1,0 +1,214 @@
+<div align="center">
+
+<img src="docs/icon.png" width="120" alt="MaaSilverPalace-Android icon" />
+
+# MaaSilverPalace-Android
+
+Asisten otomatisasi tugas harian (*Daily Assistant*) non-root untuk **Silver Palace** versi Android (`com.elementagames.silverpalace.google`, `1280×720` landscape), dibangun di atas **MaaFramework 6.0**, `ppocr_v5`, OpenCV, dan `Maatouch`.
+
+[![MaaFramework](https://img.shields.io/badge/MaaFramework-6.0.0-4c8bf5?style=flat-square)](https://github.com/MaaXYZ/MaaFramework)
+[![Android](https://img.shields.io/badge/Android-12%20Non--Root-3ddc84?style=flat-square&logo=android&logoColor=white)](#benchmark--lingkungan-teruji)
+[![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)](#quick-start)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)](LICENSE)
+[![Status](https://img.shields.io/badge/Status-Experimental-f59e0b?style=flat-square)](#batasan--roadmap)
+
+[English](README.md) | **Bahasa Indonesia**
+
+[Fitur](#fitur) · [Keamanan Akun](#account-safety-guardrails) · [Benchmark](#benchmark--lingkungan-teruji) · [Quick Start](#quick-start) · [Perintah CLI](#daftar-perintah-cli) · [Struktur Proyek](#struktur-proyek) · [Acknowledgements](#acknowledgements)
+
+</div>
+
+> [!WARNING]
+> **Disclaimer Eksperimental** — Proyek ini berada dalam tahap pengembangan aktif untuk pembelajaran dan otomatisasi UI eksternal berbasis ADB + Computer Vision / OCR (`MinicapStream` + `ppocr_v5` + `Maatouch`). Tidak ada modifikasi file APK, injeksi proses, maupun pembacaan memori game. Seluruh penggunaan berada pada tanggung jawab pengguna sesuai *Terms of Service* game.
+
+> [!NOTE]
+> Pipeline, koordinat, dan pola OCR dikalibrasi untuk **Silver Palace Android `v1.0.0.41` (UI Bahasa Indonesia, `1280×720` landscape)**. Untuk detail desain dan pemetaan UI lengkap, lihat [DESIGN.md](DESIGN.md) dan [EXPLORATION_ATLAS.md](EXPLORATION_ATLAS.md).
+
+---
+
+## Fitur
+
+### 1. Zero-Spend Daily Suite (`--task all`)
+Seluruh modul di grup `--task all` bersifat **zero-spend** (tidak menghabiskan *Vitality*, *Waktu Luang*, maupun mata uang premium):
+
+| Task CLI | Pipeline Entry | Status Uji | Ringkasan |
+| :--- | :--- | :---: | :--- |
+| `startup` | `SP_StartupAndLogin` | **Lulus live (cold & warm)** | Lewati *Title Screen* (`TAP`/`TO`/`START`), tunggu loading, verifikasi anchor `SP_InWorld_Anchor`. Warm `1.25s`; cold-start `54–70s`. |
+| `mail` | `SP_ClaimMailAndCheckIn` | **Lulus live** | Cek `Mail` (`SP_MailClaimBright` skip saat dimmed) lalu kunjungi tab whitelist **`Peristiwa Kota`** secara dinamis (`Deduksi 14 Hari`, `Login Pembukaan`, `Jejak Pertumbuhan`), termasuk tombol `Belum Diklaim` & hard-block tab gacha/undian. |
+| `roam` | `SP_ClaimDailyRoam` | **Lulus live** | Buka `Agenda -> Jelajah Kota`, klaim task `Klaim`/`Ambil` (tolak `Pergi`), dan deteksi otomatis lingkaran milestone `20–100` (putih-biru terang maupun emas; 1 klik di `20` mengklaim seluruh milestone). |
+| `estate` | `SP_ClaimEstate` | **Lulus live** | Tangani tutorial carousel, baca `Bisa Diklaim Sekarang`, klaim pendapatan `Properti Kota` hanya jika `> 0`. |
+| `pass` | `SP_ClaimDetectivePass` | **Lulus live** | Masuk `Truthfinder's Warrant` → `Riwayat` (`Harian`/`Mingguan`/`Periode Ini`) → `Jurnal`, ROI `Ambil Semua` terkunci ketat di `[700, 628, 240, 60]`. |
+| `achievements` | `SP_ClaimAchievements` | **Lulus live** | OCR seluruh grid Menu Page 2 → `Pencapaian` → klik `Ambil Semua` hanya jika tombol aktif/terang (`max >= 180, p90 >= 120`). |
+| `newspaper` | `SP_DailyNewspaper` | **Lulus live** | OCR seluruh grid Menu Page 2 → `Telusuri`, tangani tutorial carousel, drag 4 slot artikel, `Serahkan Plat Cetak` → `Konfirmasi` → `Selesaikan Pekerjaan` (`+20,000 Ounce` gratis/hari). Keluar via `Close X`. |
+| `freetime` | `SP_ReadFreeTime` | **Lulus live (read-only)** | Baca `Waktu Luang: X/300` di `Kabar Kota` tanpa menyentuh ikon `+` refill. |
+| `farming` | `SP_DailyFarmingCheck` | **Lulus live (read-only)** | Baca `Vitality: X/240` di `Agenda -> Ajang Uji` tanpa menyentuh ikon `+` refill atau memulai battle. |
+| `home` *(helper)* | `SP_ReturnToHome` | **Lulus live** | Recovery universal ke `SP_InWorld_Anchor`: auto-dismiss `Diperoleh`, `Close X` fallback, `SP_Reconnect_Confirm` (`Kode Error: 66`), `SP_Refill_Cancel`, `SP_ParryAssist_Cancel`, `SP_Trial_ResultExit`, `SP_Coffee_ConfirmLeave`, & `SP_Coffee_SettlementExit`. |
+
+### 2. Opt-In Auto Modules (Di Luar `--task all`)
+Modul yang mengonsumsi resource aktivitas (`Waktu Luang` atau `Vitality` normal) sengaja dipisahkan sebagai **opt-in**:
+
+| Task CLI | Flag Utama | Status Uji | Ringkasan |
+| :--- | :--- | :---: | :--- |
+| `coffee` | `--max-coffee-runs`, `--coffee-stage`, `--coffee-skip-reward` | **Lulus live (`claim` & `skip`)** | Mini-game 2D **`Kedai Kopi` (Coffeehouse)** dengan **zero-OCR OpenCV self-template matching** (`0.55 × multi-scale TM_CCOEFF_NORMED + 0.45 × HS histogram`, skor `0.84–0.95`). Stage 1 live: `14` gelas, `3` daun, `+4,000 Ounce` (`-4 Waktu Luang`). Auto-skip bila `Waktu Luang < biaya`. |
+| `farm` | `--farm-stage exp\|motive\|both`, `--farm-vitality N`, `--farm-tier auto\|1\|2\|3` | **Alur teruji live + dry-run/unit test** | Auto-farm **`Ajang Uji → Persiapan Harian`** (`Combat Training` / `Motive Analysis`). Memakai **Vitality normal** via beacon `×2=60` / `×1=30`, auto-turun tier pada `auto` bila gagal/timeout, berhenti bila sisa `Vitality < 30` atau gagal 2× di Tier 1, otomatis tekan `Batal` pada dialog `Ganti Mode` (bantuan Parry), dan keluar bersih dari `Ajang Uji Berhasil`. |
+
+---
+
+## Account Safety Guardrails
+
+Keamanan akun adalah prioritas utama di seluruh pipeline dan custom action:
+
+- **Hard Redlines (`agent/safety.py`)** — dilarang keras menyentuh atau mengonfirmasi:
+  - `Revelation` (gacha/pull), `Toko`, `Argent Docks`, `Pembelian Level`, `Buka Beacon of Truth`, `Beli Jon's Pizza`.
+  - Tab undian/gacha di `Peristiwa Kota`: **`Merengkuh Gemintang`** & **`Debut Rekan`** (diblokir eksplisit oleh `SP_EventTabBlocked`).
+  - Ikon `+` refill `Vitality` / `Waktu Luang`, Crystal, maupun item penambah stamina.
+  - Aksi destruktif: `Bersihkan Mail` / `Hapus`, salvage/recycle gear, keluar teman/guild.
+- **3-Layer Refill Cancel Guard** (ditemukan saat kalibrasi `Kedai Kopi` karena ikon `+` di `Operasional Selesai` berada tepat di koordinat `Close X` Lobby `(1184, 39)`):
+  1. `SP_Overlay_Dismiss` menolak teks statis `Item Diperoleh` (hanya menutup overlay reward asli).
+  2. `_exit_lobby_to_world()` wajib memverifikasi header `Operasional Biasa` sebelum menekan `Close X (1184, 39)`.
+  3. **`SP_Refill_Cancel`** + `REDLINE_PATTERNS` otomatis menekan **`Batal`** bila modal `Tambahkan Waktu Luang` / refill pernah terbuka (nol klik `Konfirmasi`).
+- **Auto-Dismiss & Anti-Stuck**: setiap task memiliki batas `timeout`, `max_hit`, pengecekan `SP_Reconnect_Confirm` (`Kode Error: 66`), dan otomatis menyimpan screenshot error ke `scratch/errors/` (di-gitignore).
+- **Guard Privasi**: tidak menyimpan email, nama akun, UID, maupun token ke repositori.
+
+---
+
+## Benchmark & Lingkungan Teruji
+
+| Komponen | Nilai Teruji |
+| :--- | :--- |
+| **Perangkat** | Redfinger CloudPhone (`Android 12`, non-root, `1280×720` landscape) |
+| **Stack** | Python `3.12`, `MaaFw 6.0.0`, `ppocr_v5` (CPU), `opencv-python`, `numpy` |
+| **Screencap Benchmark** | **`MinicapStream` `29.1 ms` avg** (default) · `MinicapDirect` `129.2 ms` · `RawWithGzip` `298.6 ms` · `Encode` `603.0 ms` · `RawByNetcat` timeout `15s` (di-exclude) |
+| **Input Backend** | **`Maatouch`** (default, fallback `--input adbshell`). `MinitouchAndAdbKey` di-exclude karena hang di Redfinger. |
+| **IME Default** | Dijaga otomatis tetap **Gboard** (`ensure_gboard_ime()`) |
+| **Quirk Redfinger** | Deduplikasi otomatis alias `adb devices` berdasarkan `ro.serialno` + auto-reconnect landscape bila `MinicapStream` terhubung saat layar masih portrait |
+
+---
+
+## Quick Start
+
+### Prasyarat
+- Python 3.12 dengan `maafw==6.0.0`, `opencv-python`, dan `numpy` (lihat [requirements.txt](requirements.txt)).
+- `adb` terhubung ke perangkat Android `1280×720` landscape.
+- Model OCR `ppocr_v5` (`det.onnx`, `rec.onnx`, `keys.txt`) di `assets/resource/model/ocr/` *(otomatis di-symlink dari cache `MaaMCP` jika sudah tersedia)*.
+- Pastikan tidak menjalankan `MaaMCP` atau Mobilerun bersamaan dengan `runner.py` (mencegah konflik daemon `minicap`/input).
+
+### Instalasi
+```bash
+git clone https://github.com/FahriAdison/MaaSilverPalace-Android.git
+cd MaaSilverPalace-Android
+pip install -r requirements.txt
+```
+*(Di lingkungan `MaaMCP` / `uv` Redfinger, cukup langsung pakai interpreter `/root/.local/share/uv/tools/maa-mcp/bin/python`.)*
+
+---
+
+## Daftar Perintah CLI
+
+```bash
+PY=/root/.local/share/uv/tools/maa-mcp/bin/python
+
+# Lihat seluruh task & grup
+$PY runner.py --list
+
+# Verifikasi koneksi & daftar task tanpa mengirim aksi (aman)
+$PY runner.py --task all --dry-run
+
+# Zero-Spend Daily Suite (default)
+$PY runner.py --task all
+
+# Grup & task individual
+$PY runner.py --task phase1        # startup + mail
+$PY runner.py --task phase4b       # achievements + newspaper + freetime + mail
+$PY runner.py --task daily         # seluruh daily tanpa startup
+$PY runner.py --task home          # recovery universal -> Overworld
+$PY runner.py --task mail          # Mail + Peristiwa Kota (whitelist aman)
+$PY runner.py --task roam          # Agenda -> Jelajah Kota (+ milestone 20-100)
+$PY runner.py --task estate        # Properti Kota
+$PY runner.py --task pass          # Truthfinder's Warrant (Riwayat & Jurnal)
+$PY runner.py --task achievements  # Menu P2 (full-grid OCR) -> Pencapaian
+$PY runner.py --task newspaper     # Menu P2 (full-grid OCR) -> Telusuri
+$PY runner.py --task freetime      # Baca Waktu Luang (X/300) read-only
+$PY runner.py --task farming       # Baca Vitality (X/240) read-only
+
+# Opt-in: Auto Kedai Kopi (2D mini-game)
+$PY runner.py --task coffee --max-coffee-runs 1
+$PY runner.py --task coffee --max-coffee-runs 1 --coffee-skip-reward
+$PY runner.py --task coffee --coffee-stage 1 --max-coffee-runs 3
+
+# Opt-in: Auto-Farm Ajang Uji (Persiapan Harian)
+$PY runner.py --task farm                                            # both (bagi rata 180 Vitality)
+$PY runner.py --task farm --farm-stage exp --farm-vitality 90 --farm-tier 1
+$PY runner.py --task farm --farm-stage motive --farm-vitality 90 --farm-tier auto
+
+# Opsi backend & logging
+$PY runner.py --task all --input adbshell --log-file daily.log
+```
+
+### Contoh Jadwal Harian (Cron / Termux)
+```cron
+30 5 * * * cd /root/maa-silver-palace-android && /root/.local/share/uv/tools/maa-mcp/bin/python runner.py --task all --log-file /root/maa-silver-palace-android/daily.log
+```
+
+---
+
+## Struktur Proyek
+
+```text
+MaaSilverPalace-Android/
+├── docs/
+│   └── icon.png                   # Ikon proyek lokal (160×160 PNG)
+├── agent/
+│   ├── __init__.py
+│   ├── coffeehouse.py             # Solver 2D Kedai Kopi (zero-OCR OpenCV) & CustomAction
+│   ├── device.py                  # Auto-detect/dedup ADB, landscape reconnect, MinicapStream + Maatouch, Gboard guard
+│   ├── farming.py                 # Auto-farm opt-in Ajang Uji (Persiapan Harian) & CustomAction
+│   ├── logger.py                  # Format log terstruktur [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[WARN]/[ERROR]
+│   ├── safety.py                  # Redline patterns, whitelist/blocklist Peristiwa Kota & konstanta IME
+│   └── tasks.py                   # Wrapper Tasker + CustomRecognition & CustomAction registry
+├── assets/resource/
+│   ├── pipeline/                  # 11 pipeline JSON (114 node, 0 dangling)
+│   │   ├── common.json            # Anchors, recovery, ReconnectGuard, RefillCancel, ParryAssistCancel, TutorialCarousel
+│   │   ├── startup.json           # Title Screen -> Overworld
+│   │   ├── mail_checkin.json      # Mail + Peristiwa Kota dinamis (whitelist aman)
+│   │   ├── daily_roam.json        # Agenda -> Jelajah Kota + milestone
+│   │   ├── estate.json            # Properti Kota
+│   │   ├── pass.json              # Truthfinder's Warrant
+│   │   ├── achievements.json      # Pencapaian (full-grid Menu P2 OCR)
+│   │   ├── newspaper.json         # Telusuri (full-grid Menu P2 OCR + carousel guard)
+│   │   ├── freetime.json          # Kabar Kota (Waktu Luang read-only)
+│   │   ├── farming.json           # Vitality read-only + SP_FarmAjangUji opt-in
+│   │   └── coffee.json            # Auto Kedai Kopi opt-in
+│   ├── image/                     # 4 template bersih (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
+│   └── model/ocr/                 # Symlink/cache lokal ppocr_v5 (di-gitignore)
+├── runner.py                      # Entry point CLI
+├── DESIGN.md                      # Arsitektur & benchmark teknis
+├── EXPLORATION_ATLAS.md           # Peta UI menyeluruh Silver Palace Android
+├── requirements.txt
+└── .gitignore                     # Abaikan scratch/, *.log, .venv/, __pycache__/, *.onnx
+```
+
+---
+
+## Batasan & Roadmap
+
+- **Terbatas pada Bahasa Indonesia & `1280×720` landscape** (sebagian regex menyertakan fallback EN dasar).
+- **`coffee` Stage 2–6**: Stage 1 (`Panduan Pemula`) sudah lulus uji live penuh termasuk pesanan multi-slot gelas & bahan dasar; Stage 2–6 (potensi bar QTE suhu/busa) belum diuji live dan dilengkapi timeout + debug-frame dump di `scratch/coffee/`.
+- **`farm` CLI end-to-end**: seluruh mekanisme inti (navigasi hourglass, rotasi combat tanpa tombol Parry, `Ganti Mode → Batal`, klaim beacon `×2=60` / `×1=30`, layar `Ajang Uji Berhasil`, dan klaim milestone `Jelajah Kota`) telah teruji live; wrapper CLI `--task farm` baru diverifikasi lewat unit test & `--dry-run`.
+- **Belum diotomasi**: `Riwayat Bounty`, `Scarlet Gambit`, `Turnamen Berkuda Kerajaan`, `Eksperimen Pikiran`, `Hilbert's Hotel`, dan `Ungkap Personel Berbahaya`.
+
+---
+
+## Acknowledgements
+
+Proyek ini terinspirasi dan terbantu oleh ekosistem open-source berikut:
+- [`MaaXYZ/MaaFramework`](https://github.com/MaaXYZ/MaaFramework) — engine otomatisasi & OCR (`ppocr_v5`) berbasis pipeline JSON.
+- [`ArsvineZhu/MaaSilverPalace`](https://github.com/ArsvineZhu/MaaSilverPalace) — referensi arsitektur HSM, zero-OCR Coffeehouse, dan prinsip *zero-spend guardrails*.
+- [`yiboTvT/ok-spa`](https://github.com/yiboTvT/ok-spa) — referensi urutan tugas harian dan pola `return_home` berbasis frame segar.
+- [`Xicheng-Z/ok-sp`](https://github.com/Xicheng-Z/ok-sp) — referensi pemisahan aksi read-only vs klaim dan verifikasi teks ketat.
+
+---
+
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi [GNU General Public License v3.0](LICENSE) (`GPL-3.0`).
