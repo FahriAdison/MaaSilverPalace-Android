@@ -1,0 +1,287 @@
+{
+  "SP_NoOp": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" }
+  },
+  "SP_InWorld_Anchor": {
+    "doc": "Overworld HUD anchor (Android 1280x720): tombol Attack kanan bawah (NCC 0.998-1.000 vs <=0.233 non-world)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "hud_attack_core.png",
+        "roi": [960, 490, 110, 100],
+        "threshold": 0.72
+      }
+    },
+    "action": { "type": "DoNothing" }
+  },
+  "SP_InMenu_Anchor": {
+    "doc": "Main Menu Page 1 anchor: teks 'Unstuck' kanan tengah + ikon amplop Mail",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "mail_icon",
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": "menu_mail_icon.png",
+                "roi": [980, 155, 75, 70],
+                "threshold": 0.78
+              }
+            }
+          },
+          {
+            "sub_name": "unstuck_label",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "Unstuck",
+                "roi": [1090, 445, 120, 60]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "DoNothing" }
+  },
+  "SP_Menu_OpenFromWorld": {
+    "doc": "Dari Overworld, ketuk ikon Main Menu kanan atas (1190, 44)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "hud_attack_core.png",
+        "roi": [960, 490, 110, 100],
+        "threshold": 0.72
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [1182, 36, 16, 16]
+      }
+    },
+    "post_delay": 1500
+  },
+  "SP_ReturnWorld_HomeIcon": {
+    "doc": "Navigasi O(1) dari sub-menu langsung ke Overworld lewat ikon Home kanan atas (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 3
+  },
+  "SP_ReturnWorld_CloseStar": {
+    "doc": "Tutup Main Menu atau sub-menu tanpa ikon Home via ikon Close bintang kanan atas (1184, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_close_star.png",
+        "roi": [1150, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1400,
+    "max_hit": 4
+  },
+  "SP_Overlay_Dismiss": {
+    "doc": "Tutup pop-up reward asli Android ID ('Diperoleh' / 'Tekan area kosong untuk menutup.') + fallback EN",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)(diperoleh|tekan\\s*(area|ruang|layar)|ketuk\\s*(area|ruang|layar|di\\s*mana)|tap\\s*(blank|anywhere|to\\s*continue|to\\s*close)|rewards?\\s*obtained)",
+        "roi": [260, 130, 760, 570]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [630, 645, 20, 20]
+      }
+    },
+    "post_delay": 1200,
+    "max_hit": 6
+  },
+  "SP_Tutorial_NextOrConfirm": {
+    "doc": "Tutup tutorial pop-up 3 halaman (mis. Properti Kota): tombol Konfirmasi atau panah kanan",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)^(konfirmasi|confirm|mengerti|got it)$",
+        "roi": [480, 580, 320, 110]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 2
+  },
+  "SP_Loading_Wait": {
+    "doc": "Deteksi layar loading via persen lingkaran kanan bawah atau teks koneksi/memuat",
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          {
+            "sub_name": "pct",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "\\d+%",
+                "roi": [1140, 610, 110, 90]
+              }
+            }
+          },
+          {
+            "sub_name": "loading_text",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)memuat|menghubungkan|memeriksa|loading|connecting|checking|compiling\\s*shaders",
+                "roi": [300, 520, 680, 170]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "post_delay": 2000
+  },
+  "SP_ReturnToHome": {
+    "doc": "Universal safe recovery ke Overworld (/world/idle) tanpa aksi bisnis (bounded max_hit & timeout)",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 45000,
+    "next": [
+      "SP_ReturnToHome_Loop"
+    ]
+  },
+  "SP_Menu_NextPage": {
+    "doc": "Dari Main Menu Page 1, ketuk panah kanan (1241, 342) untuk pindah ke Page 2",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "mail_icon",
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": "menu_mail_icon.png",
+                "roi": [980, 155, 75, 70],
+                "threshold": 0.78
+              }
+            }
+          },
+          {
+            "sub_name": "p1_label",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)peristiwa|agenda|properti",
+                "roi": [140, 285, 220, 55]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [1234, 336, 14, 14]
+      }
+    },
+    "post_delay": 1400,
+    "max_hit": 2
+  },
+  "SP_InMenu_P2_Anchor": {
+    "doc": "Main Menu Page 2 anchor: terlihat 'Pencapaian' atau 'Telusuri' atau 'Riwayat Bounty'",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)pencapaian|telusuri|riwayat\\s*bounty|sparrow\\s*mail",
+        "roi": [75, 285, 1110, 150]
+      }
+    },
+    "action": { "type": "DoNothing" }
+  },
+  "SP_Reconnect_Confirm": {
+    "doc": "Interrupt reconnect untuk pop-up 'Koneksi internet terputus ... Kode Error: 66' (terverifikasi live Phase 4A)",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "disconnect_msg",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)(koneksi\\s*internet\\s*terputus|kode\\s*error\\s*:\\s*66|connection\\s*lost|silakan\\s*login\\s*kembali)",
+                "roi": [300, 260, 680, 140]
+              }
+            }
+          },
+          {
+            "sub_name": "confirm_btn",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)^(konfirmasi|confirm|ok)$",
+                "roi": [540, 470, 200, 70]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [625, 500, 30, 16]
+      }
+    },
+    "post_delay": 5000,
+    "max_hit": 2,
+    "next": [
+      "SP_StartupAndLogin"
+    ]
+  },
+  "SP_ReturnToHome_Loop": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 45000,
+    "next": [
+      "SP_InWorld_Anchor",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Tutorial_NextOrConfirm",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_ReturnWorld_HomeIcon",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_OpenMainMenu": {
+    "doc": "Navigasi aman ke Main Menu Page 1 (/menu/root) dari Overworld atau sub-menu",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 30000,
+    "next": [
+      "SP_InMenu_Anchor",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Tutorial_NextOrConfirm",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  }
+}

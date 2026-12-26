@@ -1,0 +1,255 @@
+{
+  "SP_DailyNewspaper": {
+    "doc": "Menu Page 2 -> Telusuri (Daily Newspaper gratis +20,000 Ounce): drag 4 artikel -> Serahkan Plat Cetak -> Konfirmasi -> Selesaikan Pekerjaan -> dismiss 'Diperoleh' -> Overworld. Keluar aman via Close X (1184, 39) karena tidak ada ikon Home.",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_News_EnterStep"
+    ]
+  },
+  "SP_News_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 40000,
+    "next": [
+      "SP_News_PageReady",
+      "SP_News_PublishedReady",
+      "[JumpBack]SP_News_ClickTile",
+      "[JumpBack]SP_Menu_NextPage",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_News_ClickTile": {
+    "doc": "Di Main Menu Page 2, ketuk ubin 'Telusuri' (125, 392)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)telusuri|newspaper|correspond",
+        "roi": [60, 390, 120, 45]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [118, 372, 16, 16] } },
+    "post_delay": 2500,
+    "max_hit": 2
+  },
+  "SP_News_PageReady": {
+    "doc": "Terverifikasi di layar editor Telusuri (header kiri atas)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)telusuri|berita\\s*yang\\s*tersedia",
+        "roi": [80, 18, 160, 48]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_News_AlreadyDone",
+      "SP_News_SubmitBtn",
+      "SP_News_NeedsLayout",
+      "SP_News_ExitClose"
+    ]
+  },
+  "SP_News_AlreadyDone": {
+    "doc": "Cek jika hari ini tidak ada berita tersisa atau sudah diterbitkan",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)(belum\\s*ada\\s*berita|sudah\\s*diterbitkan|tidak\\s*ada\\s*berita|edisi\\s*berikutnya)",
+        "roi": [850, 120, 410, 480]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_News_SubmitBtn",
+      "SP_News_ExitClose"
+    ]
+  },
+  "SP_News_NeedsLayout": {
+    "doc": "Jika belum selesai ('Pemilihan Artikel...Belum'), drag 4 berita dari (1030,150) ke 4 slot koran",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)(pemilihan\\s*artikel|belum\\s*selesai|belum\\s*se)",
+        "roi": [835, 635, 440, 65]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_News_DragSlot1"
+    ]
+  },
+  "SP_News_DragSlot1": {
+    "recognition": { "type": "DirectHit" },
+    "action": {
+      "type": "Swipe",
+      "param": {
+        "begin": [1025, 145, 16, 12],
+        "end": [575, 235, 12, 12],
+        "duration": 550,
+        "end_hold": 150
+      }
+    },
+    "post_delay": 900,
+    "next": ["SP_News_DragSlot2"]
+  },
+  "SP_News_DragSlot2": {
+    "recognition": { "type": "DirectHit" },
+    "action": {
+      "type": "Swipe",
+      "param": {
+        "begin": [1025, 145, 16, 12],
+        "end": [465, 500, 12, 12],
+        "duration": 550,
+        "end_hold": 150
+      }
+    },
+    "post_delay": 900,
+    "next": ["SP_News_DragSlot3"]
+  },
+  "SP_News_DragSlot3": {
+    "recognition": { "type": "DirectHit" },
+    "action": {
+      "type": "Swipe",
+      "param": {
+        "begin": [1025, 145, 16, 12],
+        "end": [700, 415, 12, 12],
+        "duration": 550,
+        "end_hold": 150
+      }
+    },
+    "post_delay": 900,
+    "next": ["SP_News_DragSlot4"]
+  },
+  "SP_News_DragSlot4": {
+    "doc": "Slot 4 terverifikasi live di (640, 580) (x=705 terlalu kanan pada Android 1280x720)",
+    "recognition": { "type": "DirectHit" },
+    "action": {
+      "type": "Swipe",
+      "param": {
+        "begin": [1025, 145, 16, 12],
+        "end": [635, 575, 12, 12],
+        "duration": 600,
+        "end_hold": 150
+      }
+    },
+    "post_delay": 1000,
+    "next": [
+      "SP_News_SubmitBtn",
+      "SP_News_ExitClose"
+    ]
+  },
+  "SP_News_SubmitBtn": {
+    "doc": "Tombol asli setelah 4 slot penuh: 'Serahkan Plat Cetak' [881,653,191,27]",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)serahkan\\s*plat\\s*cetak|deliver\\s*plate|publish",
+        "roi": [840, 625, 380, 75]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 1,
+    "next": [
+      "SP_News_ConfirmSubmit",
+      "SP_News_PublishedReady",
+      "SP_News_ExitClose"
+    ]
+  },
+  "SP_News_ConfirmSubmit": {
+    "doc": "Dialog 'Yakin ingin menyerahkan plat cetak?' -> 'Konfirmasi' [740,431,86,24]",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "submit_prompt",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)(menyerahkan\\s*plat\\s*cetak|tidak\\s*dapat\\s*diterbitkan)",
+                "roi": [330, 300, 620, 90]
+              }
+            }
+          },
+          {
+            "sub_name": "confirm_btn",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)^(konfirmasi|confirm)$",
+                "roi": [710, 415, 145, 55]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [775, 438, 20, 12] } },
+    "post_delay": 2500,
+    "max_hit": 1,
+    "next": [
+      "SP_News_PublishedReady",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_News_ExitClose"
+    ]
+  },
+  "SP_News_PublishedReady": {
+    "doc": "Layar 'Berhasil Diterbitkan' -> ketuk 'Selesaikan Pekerjaan' [998,651,146,25]",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)(selesaikan\\s*pekerjaan|berhasil\\s*diterbitkan|finish\\s*work)",
+        "roi": [840, 15, 410, 680]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [1055, 656, 30, 16] } },
+    "post_delay": 2200,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_ReturnToHome"
+    ]
+  },
+  "SP_News_ExitClose": {
+    "doc": "Layar Telusuri tidak punya ikon Home — wajib tutup lewat Close X bintang (1184, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_close_star.png",
+        "roi": [1150, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1400,
+    "max_hit": 3,
+    "next": [
+      "SP_News_ConfirmLeave",
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  },
+  "SP_News_ConfirmLeave": {
+    "doc": "Dialog 'Tinggalkan Plat Cetak' bila keluar sebelum selesai -> Konfirmasi (783, 443)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)(tinggalkan\\s*plat\\s*cetak|memilih\\s*ulang\\s*berita)",
+        "roi": [320, 220, 640, 170]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [775, 438, 20, 12] } },
+    "post_delay": 1400,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}

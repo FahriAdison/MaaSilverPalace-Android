@@ -1,0 +1,204 @@
+{
+  "SP_ClaimDetectivePass": {
+    "doc": "Truthfinder's Warrant (Battle Pass): klaim gratis di tab Riwayat (Harian/Mingguan/Periode Ini) lalu cek Jurnal. ROI 'Ambil Semua' terkunci ketat di x<=940 (terpisah dari Buka Beacon of Truth x>=1004 & Pembelian Level y<=160).",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Pass_EnterStep"
+    ]
+  },
+  "SP_Pass_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 45000,
+    "next": [
+      "SP_Pass_JurnalReady",
+      "SP_Pass_RiwayatReady",
+      "[JumpBack]SP_Pass_EnterFromMenu",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Pass_EnterFromMenu": {
+    "doc": "Di Main Menu Page 1, ketuk ubin 'Truthfinder's Warrant' (ROI terisolasi dari Revelation x<=1010)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)warrant|truthfinder",
+        "roi": [1015, 290, 95, 45]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [1052, 276, 16, 16] } },
+    "post_delay": 6500,
+    "max_hit": 2
+  },
+  "SP_Pass_JurnalReady": {
+    "doc": "Terverifikasi di layar Truthfinder's Warrant -> Jurnal, pindah ke tab Riwayat (100, 210)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)jurnal|chronicles|journal",
+        "roi": [105, 38, 120, 35]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [94, 204, 12, 12] } },
+    "post_delay": 2000,
+    "max_hit": 2,
+    "next": [
+      "SP_Pass_RiwayatReady",
+      "SP_Pass_ExitHome"
+    ]
+  },
+  "SP_Pass_RiwayatReady": {
+    "doc": "Terverifikasi di tab Riwayat: cek Harian, Mingguan, Periode Ini (klaim gratis saja)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)riwayat|history|chronicles",
+        "roi": [105, 38, 120, 35]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Pass_ClaimDaily"
+    ]
+  },
+  "SP_Pass_ClaimDaily": {
+    "doc": "Sub-tab Riwayat Harian (aktif default)",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "[JumpBack]SP_Pass_ClaimDaily_Btn",
+      "SP_Pass_SwitchWeekly"
+    ]
+  },
+  "SP_Pass_ClaimDaily_Btn": {
+    "doc": "ZONA AMAN: ROI [700, 628, 240, 60] (x<=940), terisolasi dari 'Buka Beacon of Truth' (x>=1004) dan 'Pembelian Level' (y<=160)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)ambil\\s*semua|claim\\s*all",
+        "roi": [700, 628, 240, 60]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_NoOp"
+    ]
+  },
+  "SP_Pass_SwitchWeekly": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)riwayat\\s*mingguan|weekly",
+        "roi": [220, 345, 200, 50]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1000,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Pass_ClaimWeekly_Btn",
+      "SP_Pass_SwitchSeason"
+    ]
+  },
+  "SP_Pass_ClaimWeekly_Btn": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)ambil\\s*semua|claim\\s*all",
+        "roi": [700, 628, 240, 60]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_NoOp"
+    ]
+  },
+  "SP_Pass_SwitchSeason": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)riwayat\\s*periode|periode\\s*ini|season",
+        "roi": [220, 425, 210, 50]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1000,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Pass_ClaimSeason_Btn",
+      "SP_Pass_SwitchBackJurnal"
+    ]
+  },
+  "SP_Pass_ClaimSeason_Btn": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)ambil\\s*semua|claim\\s*all",
+        "roi": [700, 628, 240, 60]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_NoOp"
+    ]
+  },
+  "SP_Pass_SwitchBackJurnal": {
+    "doc": "Kembali ke tab Jurnal (100, 128) untuk klaim hadiah gratis jika ada",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "Click", "param": { "target": [94, 122, 12, 12] } },
+    "post_delay": 1500,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Pass_ClaimJurnal_Btn",
+      "SP_Pass_ExitHome"
+    ]
+  },
+  "SP_Pass_ClaimJurnal_Btn": {
+    "doc": "ZONA AMAN: ROI [700, 628, 240, 60] (x<=940), terisolasi dari 'Buka Beacon of Truth' (x>=1004) dan 'Pembelian Level' (y<=160)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)ambil\\s*semua|claim\\s*all",
+        "roi": [700, 628, 240, 60]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_NoOp"
+    ]
+  },
+  "SP_Pass_ExitHome": {
+    "doc": "Pulang ke Overworld lewat ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}

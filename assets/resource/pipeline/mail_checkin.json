@@ -1,0 +1,217 @@
+{
+  "SP_ClaimMailAndCheckIn": {
+    "doc": "Buka Mail -> klaim jika 'Ambil Semua' aktif (skip jika dimmed) -> buka Peristiwa Kota -> cek klaim harian aman -> pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Mail_Step"
+    ]
+  },
+  "SP_Mail_Step": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 35000,
+    "next": [
+      "SP_Mail_PageReady",
+      "[JumpBack]SP_Mail_ClickIcon",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Mail_ClickIcon": {
+    "doc": "Di Main Menu, ketuk ikon amplop Mail (1018, 189)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "menu_mail_icon.png",
+        "roi": [980, 155, 75, 70],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 2000,
+    "max_hit": 2
+  },
+  "SP_Mail_PageReady": {
+    "doc": "Terverifikasi di layar Mail (header 'Mail' kiri atas)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)mail",
+        "roi": [40, 12, 160, 60]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Mail_ClaimAll_IfBright",
+      "SP_Mail_ExitToMenu"
+    ]
+  },
+  "SP_Mail_ClaimAll_IfBright": {
+    "doc": "ROI ketat [250,628,196,52] terisolasi dari Bersihkan Mail (x=68..232) dan Hapus (x=926..1174). CustomRecognition hanya hit jika teks terang/aktif.",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_MailClaimBright",
+        "custom_recognition_param": {
+          "roi": [250, 628, 196, 52]
+        }
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1800,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_Mail_ExitToMenu"
+    ],
+    "on_error": [
+      "SP_Mail_ExitToMenu"
+    ]
+  },
+  "SP_Mail_ExitToMenu": {
+    "doc": "Tutup Mail kembali ke Main Menu via ikon Close bintang (1184, 39), lalu lanjut ke Peristiwa Kota",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_close_star.png",
+        "roi": [1150, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 2,
+    "next": [
+      "SP_Events_Step"
+    ]
+  },
+  "SP_Events_Step": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 35000,
+    "next": [
+      "SP_Events_PageReady",
+      "[JumpBack]SP_Events_EnterFromMenu",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Events_EnterFromMenu": {
+    "doc": "Di Main Menu, ketuk ubin 'Peristiwa Kota' (ROI terisolasi dari Toko/Revelation)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)peristiwa|city\\s*events",
+        "roi": [150, 285, 115, 50]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 2400,
+    "max_hit": 2
+  },
+  "SP_Events_PageReady": {
+    "doc": "Terverifikasi di layar Peristiwa Kota. Hanya kunjungi tab whitelist aman (Deduksi 14 Hari, Jejak Pertumbuhan); hard-block Merengkuh Gemintang & Debut Rekan.",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)peristiwa\\s*kota|city\\s*events",
+        "roi": [70, 15, 220, 55]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Events_BlockedTabGuard",
+      "SP_Events_Whitelist_14Day"
+    ]
+  },
+  "SP_Events_BlockedTabGuard": {
+    "doc": "Hard-block eksplisit jika mendarat di tab gacha/undian (Merengkuh Gemintang / Debut Rekan / Revelation)",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_EventTabBlocked",
+        "custom_recognition_param": {}
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Events_ExitHome"
+    ]
+  },
+  "SP_Events_Whitelist_14Day": {
+    "doc": "Tab whitelist 1: Deduksi 14 Hari (kiri atas y~160)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)deduksi\\s*14",
+        "roi": [60, 125, 200, 65]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1200,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Events_BlockedTabGuard",
+      "[JumpBack]SP_Events_ClaimButton",
+      "SP_Events_Whitelist_Growth"
+    ]
+  },
+  "SP_Events_Whitelist_Growth": {
+    "doc": "Tab whitelist 2: Jejak Pertumbuhan (hadiah milestone Reputasi, y~250)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)jejak\\s*pertumbuhan|pertumbuhan",
+        "roi": [60, 215, 215, 65]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1200,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Events_BlockedTabGuard",
+      "[JumpBack]SP_Events_ClaimButton",
+      "SP_Events_ExitHome"
+    ]
+  },
+  "SP_Events_ClaimButton": {
+    "doc": "Hanya ketuk tombol klaim harian eksplisit (menolak Besok/Permanen/Sudah/Beli/Top Up)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)^(klaim|ambil|check[\\s-]?in|claim|claimable|dapat\\s*diklaim|ketuk\\s*untuk\\s*klaim)$",
+        "roi": [320, 180, 900, 480]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 3,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_NoOp"
+    ]
+  },
+  "SP_Events_ExitHome": {
+    "doc": "Dari Peristiwa Kota langsung pulang ke Overworld via ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}

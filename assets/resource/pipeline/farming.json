@@ -1,0 +1,107 @@
+{
+  "SP_DailyFarmingCheck": {
+    "doc": "Read-only stamina check: buka Agenda -> Ajang Uji (Trials), baca Vitality (cur/max) tanpa klik '+' refill atau mulai battle, lalu pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Farming_EnterStep"
+    ]
+  },
+  "SP_Farming_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 35000,
+    "next": [
+      "SP_Farming_PageReady",
+      "[JumpBack]SP_Farming_SwitchTrialsTab",
+      "[JumpBack]SP_Agenda_EnterFromMenu",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Farming_SwitchTrialsTab": {
+    "doc": "Di halaman Agenda, klik tab 'Ajang Uji' (Trials)",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "agenda_header",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)agenda",
+                "roi": [95, 10, 110, 45]
+              }
+            }
+          },
+          {
+            "sub_name": "trials_tab",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)ajang\\s*uji|trials",
+                "roi": [265, 85, 220, 55]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [345, 104, 65, 18] } },
+    "post_delay": 1600,
+    "max_hit": 2
+  },
+  "SP_Farming_PageReady": {
+    "doc": "Terverifikasi di Agenda -> Ajang Uji",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)ajang\\s*uji|trials",
+        "roi": [95, 35, 140, 40]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Farming_ReadStamina",
+      "SP_Farming_ExitHome"
+    ]
+  },
+  "SP_Farming_ReadStamina": {
+    "doc": "CustomRecognition membaca angka Vitality [935,18,105,38] (di kiri ikon '+' refill) — strictly read-only",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_StaminaRead",
+        "custom_recognition_param": {}
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Farming_ExitHome"
+    ],
+    "on_error": [
+      "SP_Farming_ExitHome"
+    ]
+  },
+  "SP_Farming_ExitHome": {
+    "doc": "Pulang ke Overworld lewat ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}

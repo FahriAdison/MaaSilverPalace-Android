@@ -1,0 +1,91 @@
+{
+  "SP_ClaimAchievements": {
+    "doc": "Menu Page 2 -> Pencapaian -> klaim tombol 'Ambil Semua' [1000,636,200,50] HANYA jika aktif (tidak dimmed) -> tutup pop-up hadiah -> pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Ach_EnterStep"
+    ]
+  },
+  "SP_Ach_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 40000,
+    "next": [
+      "SP_Ach_PageReady",
+      "[JumpBack]SP_Ach_ClickTile",
+      "[JumpBack]SP_Menu_NextPage",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Ach_ClickTile": {
+    "doc": "Di Main Menu Page 2, ketuk ubin 'Pencapaian' (1060, 290)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)pencapaian|achievements?",
+        "roi": [1005, 290, 110, 45]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [1052, 278, 18, 16] } },
+    "post_delay": 2400,
+    "max_hit": 2
+  },
+  "SP_Ach_PageReady": {
+    "doc": "Terverifikasi di layar Pencapaian (header kiri atas)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)pencapaian|achievements?",
+        "roi": [95, 18, 150, 50]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Ach_ClaimAllActive",
+      "SP_Ach_ExitHome"
+    ]
+  },
+  "SP_Ach_ClaimAllActive": {
+    "doc": "CustomRecognition verifikasi 'Ambil Semua' [1000,636,200,50] terang/aktif (mean~185, p90~238, max~253 vs dimmed max~107)",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_AchievementsClaimActive",
+        "custom_recognition_param": {}
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [1085, 654, 40, 16] } },
+    "post_delay": 1800,
+    "max_hit": 2,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_Ach_ExitHome"
+    ],
+    "on_error": [
+      "SP_Ach_ExitHome"
+    ]
+  },
+  "SP_Ach_ExitHome": {
+    "doc": "Pulang ke Overworld lewat ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}

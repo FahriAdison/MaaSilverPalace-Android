@@ -1,0 +1,138 @@
+{
+  "SP_ClaimDailyRoam": {
+    "doc": "Buka Agenda -> Jelajah Kota, klaim task selesai ('Klaim'/'Ambil', bukan 'Pergi') dan milestone 20-100 jika siap, lalu pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Roam_EnterStep"
+    ]
+  },
+  "SP_Roam_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 35000,
+    "next": [
+      "SP_Roam_PageReady",
+      "[JumpBack]SP_Roam_SwitchTab",
+      "[JumpBack]SP_Agenda_EnterFromMenu",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Agenda_EnterFromMenu": {
+    "doc": "Di Main Menu Page 1, ketuk ubin 'Agenda' (ROI terisolasi dari Toko/Revelation)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)agenda",
+        "roi": [250, 290, 110, 45]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 2400,
+    "max_hit": 2
+  },
+  "SP_Roam_SwitchTab": {
+    "doc": "Di halaman Agenda (mis. saat mendarat di Ajang Uji), klik tab 'Jelajah Kota' (165, 113)",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "agenda_header",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)agenda",
+                "roi": [95, 10, 110, 45]
+              }
+            }
+          },
+          {
+            "sub_name": "roam_tab",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)jelajah\\s*kota|city\\s*roam",
+                "roi": [35, 85, 210, 55]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [125, 104, 65, 18] } },
+    "post_delay": 1600,
+    "max_hit": 2
+  },
+  "SP_Roam_PageReady": {
+    "doc": "Terverifikasi di Agenda -> Jelajah Kota",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)jelajah\\s*kota|city\\s*roam",
+        "roi": [95, 35, 160, 40]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "[JumpBack]SP_Roam_ClaimTaskBtn",
+      "[JumpBack]SP_Roam_ClaimMilestoneCheck",
+      "SP_Roam_ExitHome"
+    ]
+  },
+  "SP_Roam_ClaimTaskBtn": {
+    "doc": "Hanya klik tombol 'Klaim'/'Ambil'/'Claim' di kolom kanan [1040,165,165,450]; menolak keras 'Pergi'",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)^(klaim|ambil|claim)$",
+        "roi": [1040, 165, 165, 450]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1200,
+    "max_hit": 6,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_NoOp"
+    ]
+  },
+  "SP_Roam_ClaimMilestoneCheck": {
+    "doc": "Cek 5 lingkaran milestone kiri (20/40/60/80/100); klik hanya yang terang/siap diklaim (bukan biru centang/gelap)",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_RoamMilestoneReady",
+        "custom_recognition_param": {}
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1200,
+    "max_hit": 5,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_NoOp"
+    ]
+  },
+  "SP_Roam_ExitHome": {
+    "doc": "Pulang ke Overworld lewat ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}

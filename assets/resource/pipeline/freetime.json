@@ -1,0 +1,87 @@
+{
+  "SP_ReadFreeTime": {
+    "doc": "Read-only: buka Kabar Kota, tunggu animasi catur (~4.5s), baca 'Waktu Luang: X/300', lalu pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_FreeTime_EnterStep"
+    ]
+  },
+  "SP_FreeTime_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 40000,
+    "next": [
+      "SP_FreeTime_PageReady",
+      "[JumpBack]SP_FreeTime_ClickTile",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_FreeTime_ClickTile": {
+    "doc": "Di Main Menu Page 1, ketuk 'Kabar Kota' (132, 392)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)kabar\\s*kota|city\\s*trends",
+        "roi": [155, 395, 115, 35]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [125, 382, 20, 20] } },
+    "post_delay": 4500,
+    "max_hit": 2
+  },
+  "SP_FreeTime_PageReady": {
+    "doc": "Terverifikasi di Kabar Kota (header kiri atas)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)kabar\\s*kota|city\\s*trends",
+        "roi": [80, 15, 160, 52]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_FreeTime_ReadValue",
+      "SP_FreeTime_ExitHome"
+    ]
+  },
+  "SP_FreeTime_ReadValue": {
+    "doc": "CustomRecognition membaca 'Waktu Luang: X/300' dari ROI [920,18,165,42]",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_FreeTimeRead",
+        "custom_recognition_param": {}
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_FreeTime_ExitHome"
+    ],
+    "on_error": [
+      "SP_FreeTime_ExitHome"
+    ]
+  },
+  "SP_FreeTime_ExitHome": {
+    "doc": "Pulang ke Overworld lewat ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}

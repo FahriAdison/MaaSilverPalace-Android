@@ -1,0 +1,95 @@
+{
+  "SP_StartupAndLogin": {
+    "doc": "Lewati Title Screen ('TAP TO START'), loading, dan pop-up harian (monthly card/overlay) sampai terverifikasi di Overworld (/world/idle)",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 90000,
+    "next": [
+      "SP_Startup_Loop"
+    ]
+  },
+  "SP_Startup_Loop": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 90000,
+    "next": [
+      "SP_InWorld_Anchor",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Startup_MonthlyCardClaim",
+      "[JumpBack]SP_Startup_MonthlyCardDismiss",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_ReturnWorld_CloseStar",
+      "[JumpBack]SP_Startup_TapToStart",
+      "[JumpBack]SP_Loading_Wait"
+    ]
+  },
+  "SP_Startup_TapToStart": {
+    "doc": "Title Screen Android Bahasa Indonesia: OCR memecah 'TAP TO START' menjadi 'TAP' / 'TO' / 'STAR', dipasangkan dengan 'Keluar'/'Exit' di kanan bawah",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "tap_label",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)\\bTAP\\b|\\bSTART\\b",
+                "roi": [460, 510, 360, 80]
+              }
+            }
+          },
+          {
+            "sub_name": "exit_label",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)keluar|exit|quit",
+                "roi": [1110, 625, 155, 80]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [620, 540, 40, 20]
+      }
+    },
+    "post_delay": 4500,
+    "max_hit": 3
+  },
+  "SP_Startup_MonthlyCardClaim": {
+    "doc": "Pop-up login harian kartu bulanan (hanya tombol klaim gratis, tidak pernah klik beli/perpanjang)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)^(klaim|ambil|ketuk\\s*untuk\\s*klaim|claim|tap\\s*to\\s*claim)$",
+        "roi": [460, 520, 360, 150]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1500,
+    "max_hit": 2
+  },
+  "SP_Startup_MonthlyCardDismiss": {
+    "doc": "Tutup layar sisa hari kartu bulanan setelah klaim",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)sisa\\s*hari|days\\s*remaining|piagam\\s*bulan|new\\s*moon\\s*charter",
+        "roi": [380, 150, 520, 200]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [620, 645, 40, 20]
+      }
+    },
+    "post_delay": 1500,
+    "max_hit": 3
+  }
+}

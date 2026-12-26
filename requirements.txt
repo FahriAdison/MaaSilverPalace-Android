@@ -1,0 +1,5 @@
+# Runtime already installed in /root/.local/share/uv/tools/maa-mcp/bin/python
+# Listed here for reproducibility:
+MaaFw==6.0.0
+opencv-python>=4.10
+numpy>=2.0

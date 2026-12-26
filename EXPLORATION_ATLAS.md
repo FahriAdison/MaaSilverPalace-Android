@@ -1,0 +1,169 @@
+# EXPLORATION_ATLAS.md — Peta Menyeluruh Silver Palace Android (`v1.0.0.41`)
+
+Dokumentasi hasil eksplorasi mendalam (*Phase 4A*, 100% read-only tanpa belanja/gacha/konsumsi Vitality) pada **Silver Palace Android** (`com.elementagames.silverpalace.google`, `1280×720` landscape, UI **Bahasa Indonesia**) di Redfinger CloudPhone, dibandingkan dengan 3 repositori PC open-source (`ArsvineZhu/MaaSilverPalace`, `yiboTvT/ok-spa`, `Xicheng-Z/ok-sp`).
+
+Semua screenshot mentah tersimpan di `scratch/explore_deep/` (di-gitignore). Pipeline Phase 0–3 tetap utuh tanpa perubahan.
+
+---
+
+## 1. Dual Mata Uang Stamina / Aktivitas & Zona Redline
+
+| Mata Uang / Resource | Teramati Live | Lokasi Tampil (`1280×720`) | Catatan Keamanan |
+| :--- | :---: | :--- | :--- |
+| **`Vitality`** (energi tempur) | `175 → 180 / 240` | `Agenda -> Ajang Uji` `[921, 21, 148, 35]`, `Peta Dunia` `[956, 29, 85, 22]` | Ikon `+` di kanan angka adalah **refill trap** — DILARANG diklik. |
+| **`Waktu Luang`** (*Free Time*) | `69 / 300` | `Kabar Kota` `[966, 23, 107, 32]` | Dipakai untuk klaim hadiah `Kedai Kopi`, `Scarlet Gambit`, dll. |
+| **`Ounce`** (silver/uang kota) | `574,260` | `Properti Kota` `[988, 27, 81, 24]` | Gratis dari `Telusuri` (Newspaper, `+20,000`/edisi) & `Properti Kota`. |
+
+### Daftar Zona Redline (Wajib Dihindari 100%)
+- **Main Menu Page 1**: `Toko` `(880, 290)`, `Revelation` `(968, 290)`, `Argent Docks` `(1060, 392)`, tombol Power/Logout `(1198, 189)`.
+- **Dalam `Peristiwa Kota`**:
+  - Tab **`Merengkuh Gemintang`** (undian *Telur Kejutan* Mount `Nightstride`, tombol `Buka ×1`).
+  - Tab **`Debut Rekan`** (tautan langsung ke banner gacha `Revelation`).
+- **Dalam `Truthfinder's Warrant` (Battle Pass)**: `Pembelian Level` `[1058, 131, 108, 22]`, `Buka Beacon of Truth` `[1004, 652, 161, 23]`.
+- **Dalam `Mail`**: `Bersihkan Mail` `[93, 644, 133, 28]`, `Hapus` `[1018, 643, 66, 33]`.
+- **Dalam `Properti Kota`**: `Beli Jon's Pizza` `[94, 236, 132, 26]` (jangan diklik sebelum fitur investasi diaktifkan eksplisit).
+- **Dalam `Agenda` / `Peta Dunia`**: ikon `+` di sebelah angka `Vitality` (`x >= 1030`).
+- **Dalam `Aliansi Detektif`**: jangan ubah `Daftar Teman`, `Daftar Hitam`, atau `Pengajuan Teman`.
+
+---
+
+## 2. Quirks UI & Perilaku Navigasi Android (`1280×720`)
+
+| Quirk | Fakta Live | Implikasi Pipeline |
+| :--- | :--- | :--- |
+| **Title Screen OCR** | `TAP TO START` terpecah jadi `TAP` `[506,542]`, `TO` `[586,541]`, `START` `[654,538]` (atau `STAR`+`1`). | `runner.py --task startup` **terbukti lulus live cold-start (`57.55s`)**: `TapToStart -> 7× Loading_Wait -> SP_InWorld_Anchor`. |
+| **Disconnect Dialog** | `Koneksi internet terputus karena tidak stabil. Silakan login kembali.` + `Kode Error: 66` + `Konfirmasi` `[597,496,85,24]`. | Setelah klik `Konfirmasi`, game restart: splash `ElementA` (~4s) → resource check `Versi: 1.0.0.41` (~10s) → Title Screen (~25s). Layak dijadikan `[JumpBack]` interrupt di Phase 4B. |
+| **Tombol Back Android** | `KEYCODE_BACK (4)` **tidak menutup** halaman `Mail` / sub-menu. | Wajib pakai `ui_home_icon.png` `(1124, 39)` atau `ui_close_star.png` `(1184, 39)`. |
+| **Layar Tanpa Ikon `Home`** | **`Telusuri` (Newspaper)** & **pin `Peta Dunia`** (`Funds Gathering`, `Kedai Kopi`) **tidak punya** ikon `Home (1124, 39)` — hanya `Close X (1184, 39)`. | Recovery universal wajib mengklik `Close X` ketika `Home` tidak tampak (sudah didukung oleh urutan `ReturnToHome`). |
+| **Beda Nama Menu PC vs Android** | `Papan Investigasi` (Menu P1) adalah **Story Case Board**, bukan Bounty! **Bounty (`Riwayat Bounty`)** berada di **Menu P2 `(211, 290)`**. | Pastikan navigasi Bounty mengarah ke Menu P2. |
+| **Waktu Animasi Berat** | `Truthfinder's Warrant` butuh **6–7s**, `Properti Kota` **5–6s**, `Kabar Kota` **4–6s**, `Papan Investigasi` **4–5s**. | Beri `post_delay` memadai & verifikasi anchor header sebelum tap tab internal. |
+| **Grafik Redfinger** | `Pengaturan → Grafik` menunjukkan **`Beban perangkat: Berlebih`** (`Resolusi: Tinggi`, `Kepadatan Kerumunan: Sangat Tinggi`, `Frame Rate: 60`). | Menurunkan preset grafik (manual oleh user) berpotensi mempercepat animasi transisi & meringankan beban Redfinger. |
+
+---
+
+## 3. Peta Lengkap Menu & Sub-Menu yang Telah Dieksplorasi
+
+### 3.1 Main Menu Page 1 (dari Overworld `(1190, 44)`)
+- Anchor: `Unstuck` `[1118, 465, 64, 19]` + ikon `Mail` `(1018, 189)`.
+- **Baris Tool Kanan Atas**: Camera `(958,189)`, **Mail `(1018,189)`**, Pengumuman `(1078,189)`, **Pengaturan `(1139,189)`**, Power/Logout `(1198,189)` *(REDLINE)*.
+- **Tile Aman**: `Peristiwa Kota` `(132,300)`, `Agenda` `(305,290)`, `Karakter` `(398,290)`, `Rekan` `(488,290)`, `Truthfinder's Warrant` `(1060,290)`, `Peta` `(1152,290)`, `Kabar Kota` `(132,392)`, `Tas` `(305,392)`, `Komisi` `(398,392)`, `Rencana Bertahap` `(488,378)`, `Partner` `(785,392)`, `Talent` `(878,392)`, `Properti` `(968,392)`, `Papan Investigasi` `(1152,392)`.
+- **Panah Page 2**: `(1241, 342)`.
+
+### 3.2 Main Menu Page 2 (panah kiri balik ke P1: `(39, 342)`)
+| Tile | Koordinat | Isi / Fungsi Teramati | Padanan PC (`MaaSilverPalace`) |
+| :--- | :---: | :--- | :--- |
+| **`Gabungkan`** | `(125, 290)` | Synthesis material (belum dibuka lebih dalam) | `合成` (Synthesis) |
+| **`Riwayat Bounty`** | `(211, 290)` | Kosong: `Belum ada target pelacakan.` + **`Pergi ke Papan Kontrak` `[548, 379, 193, 23]`** | `悬赏缉录` (Bounties, 0 Vitality!) |
+| **`Aliansi Detektif`** | `(305, 290)` | Read-only: `Daftar Teman (6/100)`, `Cari Teman`, `Daftar Hitam`, `Pengajuan Teman` | `侦探联盟` (Friends) |
+| **`Eksplorasi Kota`** | `(398, 290)` | Progres distrik: `Morgue Street` (`27.67%`: `Riverside`, `Felix`), `Four Crowns Street` (`29.88%`), `Dayfair Way` (`15.80%`: `Meadow`, `Bridgehead` `20.18%`) | `城区探索` (Exploration milestones) |
+| **`Ganti Mount`** | `(488, 290)` | Pemilihan kendaraan/mount | — |
+| **`Sparrow Mail`** | `(785, 290)` | Surat cerita / lore (`Koran Hari Ini`, `Berita Ledakan Krematorium`, dll. — terpisah dari `Mail` hadiah!) | `雀鸟邮件` (Story mail) |
+| **`Ensiklopedia Tutorial`** | `(878, 290)` | Panduan gameplay | `教程百科` |
+| **`Memory Vault`** | `(968, 290)` | Arsip cerita/memori | — |
+| **`Pencapaian`** | `(1060, 290)` | Kategori: `Perjalanan Pahlawan` (`53%`), `Susunan Dunia` (`24%`), `Kilas Balik & Alur Tersembunyi` (`0%`), `Konflik Dramatis` (`23%`), `Alur Karakter` (`35%`). **Tombol `Ambil Semua` `[1060, 652, 96, 21]`** *(tampak titik merah di P2!)*. | `成就` (Achievements) |
+| **`Berita`** | `(1152, 290)` | `Ikuti dan Dapatkan Hadiah` (link sosmed; status: `Kamu sudah mendapatkan semua hadiah.`) | — |
+| **`Telusuri`** | `(125, 392)` | **Daily Newspaper!** `Estimasi Pendapatan: 20000` Ounce, 4 slot artikel `+` di tengah, daftar 4 berita di `Berita Yang Tersedia` (kanan). **Tanpa ikon Home** (pakai `Close X`). | `发报` (Daily Newspaper — gratis!) |
+
+---
+
+### 3.3 Area 1 — `Agenda` & Daftar Lengkap Stage `Ajang Uji`
+
+Tab atas `Agenda` (`y ≈ 113`): **`Jelajah Kota`** `(165, 113)` · **`Ajang Uji`** `(377, 113)` · **`Eksperimen Pikiran`** `(625, 113)` · **`Pola Tempur`** `(870, 113)`.
+> *Perbandingan PC:* Di `MaaSilverPalace` (`v1.0.0.36`), tab ke-3 adalah `Hilbert's Hotel`. Pada Android `v1.0.0.41` akun ini, **`Hilbert's Hotel` belum muncul di tab Agenda** (kemungkinan terbuka oleh progres cerita/Level Krisis tertentu atau diakses dari lokasi di kota).
+
+#### A. `Ajang Uji` (6 Kategori Sidebar Kiri, `x ≈ 155`)
+**Tidak ada fitur *Sweep/Sapu* di Android maupun PC!** Semua tombol bertuliskan **`Pergi`**: diuji live pada `Funds Gathering`, tombol `Pergi` membuka **pin Peta Dunia** (`North Church Quarter, Dayfair Way, High Peers`) dengan keterangan `Konsumsi Vitality: 30` dan tombol **`Pindah Cepat` `[952, 652, 100, 23]`** (wajib jalan ke hourglass + battle + ambil reward beacon).
+
+| Kategori (Koord Y) | Jumlah Stage | Biaya | Daftar Stage Live (OCR Android `v1.0.0.41`) | Perbandingan PC (`v1.0.0.36`) |
+| :--- | :---: | :---: | :--- | :--- |
+| `Target Pengembangan` (`y=196`) | Dinamis | `30`/`60` | Mengikuti karakter target (contoh: `Tinsley` → `Funds Gathering`, `Combat Training`) | Sama (`培养目标`) |
+| `Persiapan Harian` (`y=276`) | `3` | `30` | `Combat Training` (Insight), `Motive Analysis` (Motive), `Funds Gathering` (Ounce) | Sama (3 stage) |
+| `Eksplorasi Potential` (`y=355`) | `7` | `30` | `Experimentum Ignis`, `Glaciei`, `Fulminis`, `Gravitatis`, `Radiationis`, `Albi`, `Ferruginis` *(butuh scroll)* | Sama (7 stage) |
+| `Persiapan Implement` (`y=434`) | **`7`** *(+1 baru!)* | `30` | `Wolf King's Hunt`, `Superintendence`, `Rebels' Turmoil`, `Stonefall Artillery`, `Foreign Challenge`, `Knightly Joust`, **`Fleeting Lamplight`** (`Centuries of Wisdom` / `Séance`) *(scroll horizontal)* | PC docs baru `6` — **`Fleeting Lamplight` tambahan baru di v1.0.0.41!** |
+| `Penguasaan Method` (`y=513`) | `6` | `30` | `Hero's Path`, `Guardian's Resilience`, `Outlaw's Determination`, `Victim's Decree`, `Saviour's Aid`, `Witness's Verdict` | Sama (6 stage) |
+| `Tinjau Kasus` (`y=592`) | `1` terbuka | `60` | `The Eternal and the Ephemeral` (`Embryo in a Bottle`) | PC punya 2 (`+ Farewell and Immolation`, kemungkinan terkunci progres) |
+
+#### B. `Eksperimen Pikiran` & `Pola Tempur` (`0 Vitality`)
+- **`Eksperimen Pikiran`**: `Brainstorm` (siklus berkala, `15hr 4j`, `700 Crystal` + `560,000 Ounce`, `12` bintang) dan `Ongoing Project` (permanen, `1600 Crystal` + `680,000 Ounce`, `12/30` bintang).
+- **`Pola Tempur`**: 5 tutorial tempur sekali jalan (`10 Crystal` tiap stage): `Tactical Assault`, `Parry dan Cahaya Kuning`, `Dodge dan Cahaya Merah`, `Beralih Karakter dan Kombo`, `Nilai Stun dan Eksekusi`.
+
+---
+
+### 3.4 Area 2 — `Peristiwa Kota`, `Rencana Bertahap`, & `Papan Investigasi`
+- **`Peristiwa Kota`** (header `[118,33]`):
+  - Tab visible atas: `Deduksi 14 Hari` *(permanen login)*, `Jejak Pertumbuhan` *(milestone Reputasi 10/20/30/40/60)*, **`Merengkuh Gemintang`** *(REDLINE undian)*, `Rekan Penelitian` *(gratis `Susan` via Ongoing Project Hipotesis 5)*, **`Debut Rekan`** *(REDLINE link `Revelation`)*, `Panduan Pengelana Kota` *(target eksplorasi / Collective Nightmares / Patroli Gabungan / Scarlet Gambit)*.
+  - Tab bawah (hasil scroll): `Eksperimen Pikiran`, `Misi Bounty`, `Kasus Besar`, `Komisi Pribadi` (×2).
+- **`Rencana Bertahap`** (Menu P1 `(488, 378)`): saat ini **`Fase 1`** (`5/7` selesai, tersisa `Melakukan Investasi Properti 2×` & `Pelatihan Dasar: Tactical Assault`). Tombol belum selesai bertuliskan `Pergi`.
+- **`Papan Investigasi`** (Menu P1 `(1152, 392)`): papan kasus cerita (`Kasus Utama`: `Hingga Menjadi Abu` Bab I, `Kasus Cinderella`).
+
+---
+
+### 3.5 Area 3 — `Kabar Kota`, `Aktivitas Hiburan` (Mini-Game), & `Properti Kota`
+- **`Kabar Kota`** (Menu P1 `(132, 392)`, `LV.7 Popularitas`, **`Waktu Luang: 69/300`**):
+  - **`Properti`** `(270, 380)` (*Relationship Network* / Estate shortcut)
+  - **`Aktivitas Hiburan`** `(640, 300)` (*Universal Affairs* — berisi 4 kartu vertikal):
+    1. **`Kedai Kopi`** (`Riverside, Morgue Street, High Peers`) → pin Peta Dunia dengan tombol `Pindah Cepat` `[942, 651, 103, 25]`. *(Di PC: pure 2D setelah masuk konter NPC `Ginkgo`; kelebihan topping tidak dikurangi skor!)*
+    2. **`Turnamen Berkuda Kerajaan`** (*Royal Horse Race*, 3D balap kuda).
+    3. **`Scarlet Gambit`** (card game pure 2D setelah sampai meja NPC; konsumsi `Waktu Luang` untuk klaim hadiah).
+    4. **`Ungkap Personel Berbahaya`** (*High-Risk / Werewolf*, patroli & battle kota).
+  - **`Pertukaran Barang Unik`** `(960, 380)` (*Insider Trade* — belanja silver, tidak disentuh selama eksplorasi).
+- **`Properti Kota`** (Menu P1 `(968, 392)`): `Bisa Diklaim Sekarang` (`0 / 0`, `+0/menit`), `Milestone: Beli Jon's Pizza` *(di-skip)*, area `Felix (Utara)` / `Felix (Selatan)`. (Pada akun ini belum ada properti aktif yang menghasilkan Ounce/menit.)
+
+---
+
+### 3.6 Area 4 — `Peta Dunia` & Filter
+- Akses via Main Menu P1 `Peta` `(1152, 290)` (atau dari pin `Agenda` / `Kabar Kota`).
+- Kontrol `1280×720`: Header distrik + `% Eksplorasi` `[126, 48]`, `Vitality` `[956, 29]`, Zoom slider kanan `x=1208` (`+`/`-`), **Filter Peta** `(1208, 661)` → membuka `Tampilkan Lainnya` (`Strandean Flowway`, dll.).
+- Distrik/landmark terlihat di sekitar `Riverside`: `S.T.A.T.S.`, `Timely Newsstand`, `Gourmet Market`, `North Church Quarter`, `Freemen Square`, `Boutiques`, `Ballroom`, `The Corner Clinic`.
+- **Quirk**: Pin `Lokasi Aktivitas` dan pin `Funds Gathering` hanya menampilkan **`Close X (1184, 39)`** (tanpa `Home`), sedangkan layar Peta utama menampilkan **`Home (1124, 39)`** dan **`Close X (1184, 39)`**.
+
+---
+
+### 3.7 Area 5 — Menu Sistem (`Pengaturan`, `Aliansi Detektif`, `Karakter`, `Tas`)
+- **`Pengaturan`** (Menu P1 `(1139, 189)`): 7 tab vertikal kiri (`x=100`):
+  1. `Grafik` (`y=126`) — **`Beban perangkat: Berlebih`** (`Kualitas: Kustom`, `Resolusi: Tinggi`, `Kepadatan Kerumunan: Sangat Tinggi`, `Frame Rate: 60`).
+  2. `Audio` (`y=208`)
+  3. `Kontrol` (`y=294`)
+  4. `Bahasa` (`y=380`)
+  5. `Akun` (`y=462`)
+  6. `Pertempuran` (`y=546`) — penting bila nanti membangun `SettingsGuard` (mode *Sederhana*) untuk auto-combat!
+  7. `Lainnya` (`y=632`) — kemungkinan berisi kunci orientasi minimap.
+- **`Aliansi Detektif`** (Menu P2 `(305, 290)`): `Daftar Teman (6/100)`, `Cari Teman`, `Daftar Hitam`, `Pengajuan Teman` (read-only, tidak disentuh).
+- **`Karakter`** (Menu P1 `(398, 290)`): butuh loading 3D ~5s → header `Identitas Karakter`, contoh `Cinderella` (`Lv. 50`, `Outlaw`, `Skill Striker`), tombol `Lihat Method`, `Potential Break`, `Partner` (read-only).
+- **`Tas`** (Menu P1 `(305, 392)`): sempat terlewat pada transisi close/open menu (non-kritis untuk daily MVP; belum dipetakan tab-tab internalnya).
+
+---
+
+## 4. Matriks Kelayakan Otomatisasi Android
+
+| Tier | Fitur | Alasan Teknis | Estimasi Usaha | Risiko Akun |
+| :---: | :--- | :--- | :---: | :---: |
+| **Tier 1** *(Mudah & Aman)* | **`Telusuri` (Daily Newspaper)** | 2D murni, **gratis `+20,000 Ounce`/edisi**, cuma pilih 4 artikel lalu terbitkan (sudah terbukti stabil di PC `MaaSilverPalace`). | Rendah | **Nol** |
+| **Tier 1** *(Mudah & Aman)* | **`Pencapaian` (Achievements Claim)** | 2D murni, ada tombol **`Ambil Semua` `[1060, 652]`** (saat ini ada titik merah!). | Rendah | **Nol** |
+| **Tier 1** *(Mudah & Aman)* | **Interrupt Reconnect (`Kode Error: 66`)** | Pop-up `Konfirmasi (640, 508)` + tunggu cold-start `SP_StartupAndLogin` (yang sudah **lulus live `57.55s`**!). | Rendah | **Nol** |
+| **Tier 1** *(Mudah & Aman)* | **Klaim `Peristiwa Kota` Aman (whitelist tab)** | Perluas `mail_checkin.json` untuk cek tab aman (`Deduksi 14 Hari`, `Jejak Pertumbuhan`, `Panduan Pengelana Kota`) sambil memblokir keras `Merengkuh Gemintang` & `Debut Rekan`. | Rendah | **Nol** |
+| **Tier 1** *(Read-only)* | **Audit `Kabar Kota` (`Waktu Luang`) + `Eksplorasi Kota`** | Baca `Waktu Luang` (`69/300`) & cek progres `Eksplorasi Kota` dalam laporan harian CLI. | Rendah | **Nol** |
+| **Tier 2** *(Menengah)* | **`Kedai Kopi` (Coffeehouse 2D)** | Setelah teleport `Pindah Cepat` + jalan sedikit ke `Ginkgo`, gameplay **100% 2D** dan **kelebihan topping tanpa penalti** (mode opt-in `Waktu Luang` / skip reward). | Menengah | Rendah (opt-in `Waktu Luang`) |
+| **Tier 2** *(Menengah)* | **`Riwayat Bounty` (Papan Kontrak)** | `0 Vitality`, hadiah Reputasi/Activity/Gem. Butuh teleport + jalan mendekati target 3D + auto-combat sederhana. | Menengah–Tinggi | **Nol** |
+| **Tier 2** *(Menengah)* | **`Ajang Uji` (`Persiapan Harian`, dll.)** | **Tanpa Sweep!** Butuh `Pindah Cepat` + jalan ke hourglass + battle 3D + tombol `SettingsGuard` (mode Sederhana) + klaim beacon. | Tinggi (di layar sentuh) | Sedang (konsumsi `Vitality`) |
+| **Tier 2** *(Menengah)* | **`Scarlet Gambit` (Card Solver)** | Pure 2D setelah masuk meja NPC, tetapi butuh port solver kartu & ROI kartu Android. | Tinggi | Rendah (opt-in `Waktu Luang`) |
+| **Tier 3** *(Kompleks / Manual)* | **`Turnamen Berkuda Kerajaan`** | Balap 3D real-time butuh kontrol steering analog presisi di Android. | Sangat Tinggi | Rendah |
+| **Tier 3** *(Kompleks / Manual)* | **`Eksperimen Pikiran` / `Hilbert's Hotel` / `Ungkap Personel`** | Navigasi ruangan 3D / draft kartu / combat taktis multi-wave — lebih efektif & cepat manual di Android atau via PC. | Sangat Tinggi | Nol–Rendah |
+| **Dilarang** | `Revelation`, `Toko`, `Argent Docks`, `Merengkuh Gemintang`, `Debut Rekan`, `Buka Beacon of Truth`, `+` Vitality | Berisiko menghabiskan mata uang/item berharga. | — | **Tinggi (REDLINE)** |
+
+---
+
+## 5. Rekomendasi Urutan Pengembangan **Phase 4B+**
+
+1. **Phase 4B — Quick Wins Tier 1 (Zero-Risk, Nilai Tertinggi)**:
+   - **`ReconnectGuard`** (`Kode Error: 66` → `Konfirmasi` → auto-run `SP_StartupAndLogin`).
+   - **`ClaimAchievements`** (`Menu P2 -> Pencapaian -> Ambil Semua [1060, 652]`) — langsung ada titik merah live!
+   - **`DailyNewspaper`** (`Menu P2 -> Telusuri`, pilih 4 artikel & terbitkan untuk **`+20,000 Ounce` gratis/hari**, pastikan keluar lewat `Close X`!).
+   - **`ReadFreeTime`** (baca `Waktu Luang: 69/300` di `Kabar Kota` sebagai ringkasan bareng `Vitality`!).
+   - **Whitelist tab `Peristiwa Kota`** (`Deduksi 14 Hari` + `Jejak Pertumbuhan`) & **hard-block** `Merengkuh Gemintang` / `Debut Rekan`.
+2. **Phase 4C — Pengujian Ulang State *Unclaimed* (Saat Reset Harian)**:
+   - Rekam & verifikasi cabang klik aktif pada `Mail`, `Jelajah Kota` (milestone emas + tombol `Klaim`), `Properti Kota` (`> 0`), dan `Peristiwa Kota`.
+3. **Phase 4D — Mini-Game 2D Opt-In (Paling Realistis di Android)**:
+   - Port **`Kedai Kopi` (Coffeehouse)** terlebih dahulu karena pure 2D, tidak ada penalti kelebihan topping, dan jauh lebih ringan dibanding auto-combat 3D.
+4. **Phase 5 (Opsional) — `Ajang Uji` / `Bounty` Combat Sederhana**:
+   - Hanya dikerjakan setelah user siap menurunkan grafik Redfinger (`Beban perangkat: Berlebih` → Sedang/Rendah) agar frame rate & deteksi QTE stabil, dan wajib default **off / opt-in** dengan reserve floor `Vitality`.

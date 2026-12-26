@@ -1,0 +1,21 @@
+# Exploration screenshots & diagnostics
+scratch/
+*.log
+debug/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Local OCR models (use MaaMCP cache or local download)
+assets/resource/model/ocr/*.onnx
+assets/resource/model/ocr/keys.txt
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

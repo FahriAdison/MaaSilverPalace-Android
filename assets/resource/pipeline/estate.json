@@ -1,0 +1,104 @@
+{
+  "SP_ClaimEstate": {
+    "doc": "Buka Properti Kota (Estate), lewati tutorial jika muncul, klaim pendapatan 'Bisa Diklaim Sekarang' HANYA jika > 0, lalu pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Estate_EnterStep"
+    ]
+  },
+  "SP_Estate_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 45000,
+    "next": [
+      "SP_Estate_PageReady",
+      "[JumpBack]SP_Tutorial_NextOrConfirm",
+      "[JumpBack]SP_Estate_TutorialArrowNext",
+      "[JumpBack]SP_Estate_EnterFromMenu",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Estate_TutorialArrowNext": {
+    "doc": "Jika tutorial 3 halaman Properti Kota terbuka, ketuk panah kanan (1034, 304)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)properti\\s*(kota|pribadi)",
+        "roi": [310, 75, 220, 65]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [1028, 298, 12, 12] } },
+    "post_delay": 1000,
+    "max_hit": 3
+  },
+  "SP_Estate_EnterFromMenu": {
+    "doc": "Di Main Menu Page 1, ketuk ubin 'Properti' (ROI terisolasi dari Argent Docks/Revelation)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)properti",
+        "roi": [920, 390, 95, 45]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [958, 378, 20, 16] } },
+    "post_delay": 5500,
+    "max_hit": 2
+  },
+  "SP_Estate_PageReady": {
+    "doc": "Terverifikasi di layar Properti Kota (OCR toleran 'Proper(t)i Kota')",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)propert?i\\s*kota|city\\s*estate",
+        "roi": [55, 12, 210, 65]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Estate_ClaimIfPositive",
+      "SP_Estate_ExitHome"
+    ]
+  },
+  "SP_Estate_ClaimIfPositive": {
+    "doc": "Cek angka pendapatan di bawah 'Bisa Diklaim Sekarang'; hanya klik jika salah satu > 0 (aman dari Beli Jon's Pizza)",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_EstateCheckIncome",
+        "custom_recognition_param": {}
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [210, 108, 40, 20] } },
+    "post_delay": 1600,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Overlay_Dismiss",
+      "SP_Estate_ExitHome"
+    ],
+    "on_error": [
+      "SP_Estate_ExitHome"
+    ]
+  },
+  "SP_Estate_ExitHome": {
+    "doc": "Pulang ke Overworld lewat ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}
