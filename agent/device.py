@@ -220,8 +220,17 @@ def connect_controller(
                 if not ctrl.post_screencap().wait().succeeded or ctrl.cached_image is None:
                     last_err = f"screencap failed ({sm_name}+{im_name})"
                     continue
+                h, w = ctrl.cached_image.shape[:2]
+                if w < h:
+                    if logger:
+                        logger.warn(f"Frame awal portrait ({w}x{h}) — menunggu rotasi landscape sebelum reconnect {sm_name}...")
+                    if wait_for_landscape(target.adb_path, target.serial, timeout_s=12.0, logger=logger):
+                        ctrl2 = AdbController(target.adb_path, target.serial, sm_enum, im_enum, {})
+                        ctrl2.set_screenshot_target_short_side(720)
+                        if ctrl2.post_connection().wait().succeeded and ctrl2.post_screencap().wait().succeeded and ctrl2.cached_image is not None:
+                            ctrl = ctrl2
+                            h, w = ctrl.cached_image.shape[:2]
                 if logger:
-                    h, w = ctrl.cached_image.shape[:2]
                     logger.match(f"Terhubung: {target.serial} (hw={target.hw_serial}) {w}x{h} [{sm_name}+{im_name}]")
                 return ctrl, sm_name, im_name
             except Exception as exc:

@@ -16,6 +16,7 @@
       "[JumpBack]SP_Tutorial_NextOrConfirm",
       "[JumpBack]SP_Estate_TutorialArrowNext",
       "[JumpBack]SP_Estate_EnterFromMenu",
+      "[JumpBack]SP_Reconnect_Confirm",
       "[JumpBack]SP_Loading_Wait",
       "[JumpBack]SP_Overlay_Dismiss",
       "[JumpBack]SP_Menu_OpenFromWorld",

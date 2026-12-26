@@ -80,26 +80,26 @@
     "max_hit": 3
   },
   "SP_ReturnWorld_CloseStar": {
-    "doc": "Tutup Main Menu atau sub-menu tanpa ikon Home via ikon Close bintang kanan atas (1184, 39)",
+    "doc": "Tutup Main Menu atau sub-menu tanpa ikon Home (Telusuri, pin Peta Dunia) via ikon Close bintang kanan atas (1184, 39)",
     "recognition": {
       "type": "TemplateMatch",
       "param": {
         "template": "ui_close_star.png",
-        "roi": [1150, 10, 65, 65],
-        "threshold": 0.78
+        "roi": [1145, 8, 72, 70],
+        "threshold": 0.72
       }
     },
     "action": { "type": "Click" },
     "post_delay": 1400,
-    "max_hit": 4
+    "max_hit": 6
   },
   "SP_Overlay_Dismiss": {
-    "doc": "Tutup pop-up reward asli Android ID ('Diperoleh' / 'Tekan area kosong untuk menutup.') + fallback EN",
+    "doc": "Tutup pop-up reward asli Android ID ('Diperoleh' / 'Tekan area kosong untuk menutup.') + variasi EN/ID",
     "recognition": {
       "type": "OCR",
       "param": {
-        "expected": "(?i)(diperoleh|tekan\\s*(area|ruang|layar)|ketuk\\s*(area|ruang|layar|di\\s*mana)|tap\\s*(blank|anywhere|to\\s*continue|to\\s*close)|rewards?\\s*obtained)",
-        "roi": [260, 130, 760, 570]
+        "expected": "(?i)(diperoleh|berhasil\\s*diklaim|hadiah\\s*baru|claim\\s*successful|tekan\\s*(area|ruang|layar)|ketuk\\s*(area|ruang|layar|di\\s*mana|untuk\\s*melanjut)|tap\\s*(blank|anywhere|to\\s*continue|to\\s*close)|rewards?\\s*obtained)",
+        "roi": [240, 120, 800, 580]
       }
     },
     "action": {
@@ -264,6 +264,7 @@
       "SP_InWorld_Anchor",
       "[JumpBack]SP_Reconnect_Confirm",
       "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_News_ConfirmLeave",
       "[JumpBack]SP_Tutorial_NextOrConfirm",
       "[JumpBack]SP_Overlay_Dismiss",
       "[JumpBack]SP_ReturnWorld_HomeIcon",
