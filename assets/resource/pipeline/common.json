@@ -112,17 +112,30 @@
     "max_hit": 6
   },
   "SP_Tutorial_NextOrConfirm": {
-    "doc": "Tutup tutorial pop-up 3 halaman (mis. Properti Kota): tombol Konfirmasi atau panah kanan",
+    "doc": "Tutup tutorial pop-up / carousel (mis. Properti Kota, Telusuri, Ajang Uji): tombol Konfirmasi hingga y=695 (terverifikasi y~661 di Telusuri)",
     "recognition": {
       "type": "OCR",
       "param": {
-        "expected": "(?i)^(konfirmasi|confirm|mengerti|got it)$",
-        "roi": [480, 580, 320, 110]
+        "expected": "(?i)(konfirmasi|confirm|mengerti|got it)",
+        "roi": [460, 580, 360, 120]
       }
     },
     "action": { "type": "Click" },
     "post_delay": 1500,
-    "max_hit": 2
+    "max_hit": 3
+  },
+  "SP_Tutorial_CarouselNext": {
+    "doc": "Geser carousel tutorial 5 halaman (Telusuri / Ajang Uji) lewat panah kanan (1038, 303) sampai tombol Konfirmasi muncul",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)(tekan\\s*berita\\s*yang\\s*diperoleh|koran\\s*yang\\s*sudah\\s*diterbitkan|untuk\\s*melihat\\s*rubrik|panduan\\s*ajang\\s*uji)",
+        "roi": [200, 465, 880, 95]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [1032, 296, 14, 14] } },
+    "post_delay": 950,
+    "max_hit": 6
   },
   "SP_Loading_Wait": {
     "doc": "Deteksi layar loading via persen lingkaran kanan bawah atau teks koneksi/memuat",
@@ -302,6 +315,7 @@
       "[JumpBack]SP_Coffee_ConfirmLeave",
       "[JumpBack]SP_Coffee_SettlementExit",
       "[JumpBack]SP_Tutorial_NextOrConfirm",
+      "[JumpBack]SP_Tutorial_CarouselNext",
       "[JumpBack]SP_Overlay_Dismiss",
       "[JumpBack]SP_ReturnWorld_HomeIcon",
       "[JumpBack]SP_ReturnWorld_CloseStar"

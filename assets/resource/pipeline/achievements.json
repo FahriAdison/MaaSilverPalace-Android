@@ -23,15 +23,15 @@
     ]
   },
   "SP_Ach_ClickTile": {
-    "doc": "Di Main Menu Page 2, ketuk ubin 'Pencapaian' (1060, 290)",
+    "doc": "Di Main Menu Page 2, cari ubin 'Pencapaian' di seluruh grid Menu P2 (tahan bila posisi tile bergeser antar level akun)",
     "recognition": {
       "type": "OCR",
       "param": {
         "expected": "(?i)pencapaian|achievements?",
-        "roi": [1005, 290, 110, 45]
+        "roi": [60, 220, 1140, 260]
       }
     },
-    "action": { "type": "Click", "param": { "target": [1052, 278, 18, 16] } },
+    "action": { "type": "Click", "param": { "target_offset": [0, -24, 0, 0] } },
     "post_delay": 2400,
     "max_hit": 2
   },

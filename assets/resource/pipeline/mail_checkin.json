@@ -117,7 +117,7 @@
     "max_hit": 2
   },
   "SP_Events_PageReady": {
-    "doc": "Terverifikasi di layar Peristiwa Kota. Hanya kunjungi tab whitelist aman (Deduksi 14 Hari, Jejak Pertumbuhan); hard-block Merengkuh Gemintang & Debut Rekan.",
+    "doc": "Terverifikasi di layar Peristiwa Kota. Hanya kunjungi tab whitelist aman (Deduksi 14 Hari, Login Pembukaan, Jejak Pertumbuhan) via pencarian dinamis OCR sidebar kiri; hard-block Merengkuh Gemintang & Debut Rekan.",
     "recognition": {
       "type": "OCR",
       "param": {
@@ -128,7 +128,10 @@
     "action": { "type": "DoNothing" },
     "next": [
       "SP_Events_BlockedTabGuard",
-      "SP_Events_Whitelist_14Day"
+      "SP_Events_Whitelist_14Day",
+      "SP_Events_Whitelist_Login",
+      "SP_Events_Whitelist_Growth",
+      "SP_Events_ExitHome"
     ]
   },
   "SP_Events_BlockedTabGuard": {
@@ -146,12 +149,12 @@
     ]
   },
   "SP_Events_Whitelist_14Day": {
-    "doc": "Tab whitelist 1: Deduksi 14 Hari (kiri atas y~160)",
+    "doc": "Tab whitelist 1: Deduksi 14 Hari (dinamis di sidebar kiri [50,115,230,560])",
     "recognition": {
       "type": "OCR",
       "param": {
         "expected": "(?i)deduksi\\s*14",
-        "roi": [60, 125, 200, 65]
+        "roi": [50, 115, 230, 560]
       }
     },
     "action": { "type": "Click" },
@@ -160,16 +163,37 @@
     "next": [
       "[JumpBack]SP_Events_BlockedTabGuard",
       "[JumpBack]SP_Events_ClaimButton",
-      "SP_Events_Whitelist_Growth"
+      "SP_Events_Whitelist_Login",
+      "SP_Events_Whitelist_Growth",
+      "SP_Events_ExitHome"
     ]
   },
-  "SP_Events_Whitelist_Growth": {
-    "doc": "Tab whitelist 2: Jejak Pertumbuhan (hadiah milestone Reputasi, y~250)",
+  "SP_Events_Whitelist_Login": {
+    "doc": "Tab whitelist 2 (muncul di akun baru/event pembukaan): Login Pembukaan (dinamis di sidebar kiri)",
     "recognition": {
       "type": "OCR",
       "param": {
-        "expected": "(?i)jejak\\s*pertumbuhan|pertumbuhan",
-        "roi": [60, 215, 215, 65]
+        "expected": "(?i)login\\s*pembukaan|log[i1]n\\s*em|pembukaan",
+        "roi": [50, 115, 230, 560]
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1200,
+    "max_hit": 1,
+    "next": [
+      "[JumpBack]SP_Events_BlockedTabGuard",
+      "[JumpBack]SP_Events_ClaimButton",
+      "SP_Events_Whitelist_Growth",
+      "SP_Events_ExitHome"
+    ]
+  },
+  "SP_Events_Whitelist_Growth": {
+    "doc": "Tab whitelist 3: Jejak Pertumbuhan (dinamis di sidebar kiri — tidak terpengaruh bila tab tambahan menggeser y)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)jejak\\s*pertumbuhan|pertumbuhan|pertnnibuhan",
+        "roi": [50, 115, 230, 560]
       }
     },
     "action": { "type": "Click" },
@@ -182,12 +206,12 @@
     ]
   },
   "SP_Events_ClaimButton": {
-    "doc": "Hanya ketuk tombol klaim harian eksplisit (menolak Besok/Permanen/Sudah/Beli/Top Up)",
+    "doc": "Hanya ketuk tombol klaim harian eksplisit termasuk 'Belum Diklaim' (menolak Besok/Permanen/Sudah/Diambil/Beli/Top Up)",
     "recognition": {
       "type": "OCR",
       "param": {
-        "expected": "(?i)^(klaim|ambil|check[\\s-]?in|claim|claimable|dapat\\s*diklaim|ketuk\\s*untuk\\s*klaim)$",
-        "roi": [320, 180, 900, 480]
+        "expected": "(?i)^(klaim|ambil|check[\\s-]?in|claim|claimable|dapat\\s*diklaim|ketuk\\s*untuk\\s*klaim|be[hl]um\\s*di[l]?klaim)$",
+        "roi": [320, 180, 900, 490]
       }
     },
     "action": { "type": "Click" },

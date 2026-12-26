@@ -27,8 +27,8 @@ REDLINE_PATTERNS = re.compile(
     r")"
 )
 
-# Whitelist / hard-block lists for Peristiwa Kota tabs (Phase 4B)
-SAFE_EVENT_TABS = ("Deduksi 14 Hari", "Jejak Pertumbuhan")
+# Whitelist / hard-block lists for Peristiwa Kota tabs (Phase 4B + multi-account fix)
+SAFE_EVENT_TABS = ("Deduksi 14 Hari", "Login Pembukaan", "Jejak Pertumbuhan")
 BLOCKED_EVENT_TABS = re.compile(
     r"(?i)(merengkuh\s*gemintang|telur\s*kejutan|debut\s*rekan|revelation|undian)"
 )

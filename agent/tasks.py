@@ -149,27 +149,43 @@ class MailClaimBrightReco(CustomRecognition):
         return None
 
 
-class RoamMilestoneReadyReco(CustomRecognition):
-    """Detect unclaimed bright/gold activity milestone circles (20/40/60/80/100) in Jelajah Kota."""
+def find_ready_roam_milestone(img: np.ndarray) -> tuple[int, int, int] | None:
+    """Return (tier, cx, cy) for the first unclaimed bright white-blue or gold milestone circle (20..100).
 
-    CIRCLES = [(100, 112, 198), (80, 112, 271), (60, 112, 343), (40, 112, 415), (20, 112, 485)]
+    Checks 20 first because tapping milestone 20 claims all ready milestones at once.
+    Calibration on Android 1280x720:
+      - Unclaimed white-blue glow: g_mean=203.9..234.5, gt200=0.594..0.893
+      - Claimed dark-blue check:   g_mean=63.4..63.7,  gt200=0.001
+    """
+    circles = [(20, 112, 485), (40, 112, 415), (60, 112, 343), (80, 112, 271), (100, 112, 198)]
+    for val, cx, cy in circles:
+        patch = img[cy - 14 : cy + 14, cx - 14 : cx + 14]
+        if patch.size == 0:
+            continue
+        gray = cv2.cvtColor(patch, cv2.COLOR_BGR2GRAY)
+        g_mean = float(gray.mean())
+        gt200 = float((gray > 200).mean())
+        b_m, g_m, r_m = (float(v) for v in patch.mean(axis=(0, 1)))
+        is_bright_white_blue = g_mean >= 155.0 and gt200 >= 0.30
+        is_bright_gold = r_m >= 145.0 and g_m >= 135.0 and (r_m - b_m) >= 20.0
+        if is_bright_white_blue or is_bright_gold:
+            return val, cx, cy
+    return None
+
+
+class RoamMilestoneReadyReco(CustomRecognition):
+    """Detect unclaimed bright white-blue/gold activity milestone circles (20/40/60/80/100) in Jelajah Kota."""
 
     def __init__(self, logger: RunLogger) -> None:
         super().__init__()
         self.logger = logger
 
     def analyze(self, context: Any, argv: Any) -> Any:
-        img = argv.image
-        for val, cx, cy in self.CIRCLES:
-            patch = img[cy - 14 : cy + 14, cx - 14 : cx + 14]
-            if patch.size == 0:
-                continue
-            bgr_mean = patch.mean(axis=(0, 1))
-            b_m, g_m, r_m = float(bgr_mean[0]), float(bgr_mean[1]), float(bgr_mean[2])
-            # Checked blue baseline (live verified): B~93, G~64, R~51. Only hit clearly bright/gold nodes.
-            if r_m >= 145 and g_m >= 135 and (r_m - b_m) >= 20:
-                self.logger.match(f"Milestone {val} tampak siap diklaim (BGR={bgr_mean.round(1).tolist()})")
-                return CustomRecognition.AnalyzeResult(box=(cx - 10, cy - 10, 20, 20), detail={"tier": val})
+        hit = find_ready_roam_milestone(argv.image)
+        if hit is not None:
+            val, cx, cy = hit
+            self.logger.match(f"Milestone {val} siap diklaim (1 klik di {val} mengklaim semua)")
+            return CustomRecognition.AnalyzeResult(box=(cx - 10, cy - 10, 20, 20), detail={"tier": val})
         self.logger.skip("Semua milestone Jelajah Kota (20-100) sudah diklaim atau belum terbuka")
         return None
 
