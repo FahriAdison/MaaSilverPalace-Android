@@ -159,12 +159,15 @@ class FarmAjangUjiAction(CustomAction):
         device_target: Optional[DeviceTarget] = None,
         config: Optional[FarmConfig] = None,
         metrics: Optional[dict[str, str]] = None,
+        *,
+        mask_uid: bool = True,
     ) -> None:
         super().__init__()
         self.logger = logger
         self.device_target = device_target
         self.config = config or FarmConfig()
         self.metrics = metrics if metrics is not None else {}
+        self.mask_uid = mask_uid
 
     def _grab(self, ctrl: Any) -> Optional[np.ndarray]:
         job = ctrl.post_screencap().wait()
@@ -324,7 +327,8 @@ class FarmAjangUjiAction(CustomAction):
         want_vit = 60 if mult == 2 else 30
         self._tap(ctrl, box[0] + box[2] // 2, box[1] + box[3] // 2)
         time.sleep(2.2)
-        for _ in range(6):
+        result_streak = 0
+        for _ in range(7):
             img = self._grab(ctrl)
             if img is None:
                 continue
@@ -340,9 +344,14 @@ class FarmAjangUjiAction(CustomAction):
                         break
                 return 0
             if "ajang uji berhasil" in joined or ("coba lagi" in joined and "keluar" in joined):
-                self._tap(ctrl, *RESULT_EXIT_BTN)
-                time.sleep(2.2)
-                return want_vit
+                result_streak += 1
+                if result_streak >= 2:  # debounce 2 consecutive frames
+                    self._tap(ctrl, *RESULT_EXIT_BTN)
+                    time.sleep(2.2)
+                    return want_vit
+                time.sleep(0.45)
+                continue
+            result_streak = 0
             if "vitality akan dikonsumsi" in joined or "hadiah 2x lipat" in joined:
                 self._tap(ctrl, *(BEACON_RADIO_X2 if mult == 2 else BEACON_RADIO_X1))
                 time.sleep(0.45)
@@ -435,6 +444,7 @@ class FarmAjangUjiAction(CustomAction):
             self.logger.warn("Vitality tidak terbaca jelas di Persiapan Harian — skip aman")
             self.metrics["farm_summary"] = "skipped(vitality_unreadable)"
             return True
+        self.metrics.setdefault("vitality_start", f"{start_vit}/240")
         self.metrics["vitality"] = f"{start_vit}/240"
         if start_vit < 30:
             self.logger.skip(f"Vitality ({start_vit}/240) < 30 — skip auto-farm (nol refill)")

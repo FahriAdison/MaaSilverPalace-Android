@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +23,7 @@ from .coffeehouse import CoffeeConfig, CoffeeSessionLoopAction, CoffeeWalkToCoun
 from .device import LOCAL_RESOURCE_DIR, PROJECT_ROOT, DeviceTarget, ensure_ocr_symlink
 from .farming import FarmAjangUjiAction, FarmConfig
 from .logger import RunLogger
+from .privacy import save_masked_image
 from .safety import is_blocked_event_tab, is_redline_text
 
 ERROR_DIR = PROJECT_ROOT / "scratch" / "errors"
@@ -37,6 +38,7 @@ class TaskResult:
     message: str
     error_shot: Optional[Path] = None
     last_node: str = ""
+    nodes_hit: list[str] = field(default_factory=list)
 
 
 class PipelineLogSink(ContextEventSink):
@@ -259,6 +261,7 @@ class StaminaReadReco(CustomRecognition):
         if parsed:
             cur, max_v = parsed
             runs = cur // 30
+            self.metrics.setdefault("vitality_start", f"{cur}/{max_v}")
             self.metrics["vitality"] = f"{cur}/{max_v}"
             self.logger.ocr(f"Vitality: {cur}/{max_v} (read-only, cukup untuk ~{runs}x stage @ 30)")
             return CustomRecognition.AnalyzeResult(
@@ -328,6 +331,7 @@ class FreeTimeReadReco(CustomRecognition):
             m = re.search(r"(\d{1,3})[1Il|](300)\b", joined)
         if m:
             cur, max_v = int(m.group(1)), int(m.group(2))
+            self.metrics.setdefault("waktu_luang_start", f"{cur}/{max_v}")
             self.metrics["waktu_luang"] = f"{cur}/{max_v}"
             self.logger.ocr(f"Waktu Luang: {cur}/{max_v} (read-only)")
             return CustomRecognition.AnalyzeResult(box=(965, 22, 105, 32), detail={"current": cur, "max": max_v})
@@ -359,14 +363,20 @@ class EventTabBlockedReco(CustomRecognition):
         return None
 
 
-def save_error_screenshot(ctrl: AdbController, task_name: str, logger: RunLogger) -> Optional[Path]:
+def save_error_screenshot(
+    ctrl: AdbController,
+    task_name: str,
+    logger: RunLogger,
+    *,
+    mask_uid: bool = True,
+) -> Optional[Path]:
     ERROR_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     path = ERROR_DIR / f"{task_name}_{ts}.png"
     try:
         if ctrl.post_screencap().wait().succeeded and ctrl.cached_image is not None:
-            cv2.imwrite(str(path), ctrl.cached_image)
-            logger.error(f"Screenshot error disimpan: {path}")
+            save_masked_image(path, ctrl.cached_image, mask_uid=mask_uid)
+            logger.error(f"Screenshot error disimpan{' (UID dimask)' if mask_uid else ''}: {path}")
             return path
     except Exception as exc:
         logger.error(f"Gagal simpan screenshot error: {exc}")
@@ -381,6 +391,8 @@ def build_tasker(
     device_target: Optional[DeviceTarget] = None,
     coffee_config: Optional[CoffeeConfig] = None,
     farm_config: Optional[FarmConfig] = None,
+    *,
+    mask_uid: bool = True,
 ) -> tuple[Resource, Tasker, PipelineLogSink]:
     ensure_ocr_symlink(logger)
     shared_metrics = metrics if metrics is not None else {}
@@ -395,8 +407,14 @@ def build_tasker(
     res.register_custom_recognition("SP_FreeTimeRead", FreeTimeReadReco(logger, shared_metrics))
     res.register_custom_recognition("SP_EventTabBlocked", EventTabBlockedReco(logger))
     res.register_custom_action("SP_CoffeeWalkToCounter", CoffeeWalkToCounterAction(logger, device_target))
-    res.register_custom_action("SP_CoffeeSessionLoop", CoffeeSessionLoopAction(logger, coffee_config, shared_metrics))
-    res.register_custom_action("SP_FarmAjangUjiLoop", FarmAjangUjiAction(logger, device_target, farm_config, shared_metrics))
+    res.register_custom_action(
+        "SP_CoffeeSessionLoop",
+        CoffeeSessionLoopAction(logger, coffee_config, shared_metrics, mask_uid=mask_uid),
+    )
+    res.register_custom_action(
+        "SP_FarmAjangUjiLoop",
+        FarmAjangUjiAction(logger, device_target, farm_config, shared_metrics, mask_uid=mask_uid),
+    )
     if not res.post_bundle(str(resource_dir)).wait().succeeded:
         raise RuntimeError(f"Gagal load resource bundle: {resource_dir}")
     tasker = Tasker()
@@ -419,6 +437,7 @@ def run_pipeline_task(
     timeout_s: float = 90.0,
     pipeline_override: Optional[dict[str, Any]] = None,
     dry_run: bool = False,
+    mask_uid: bool = True,
 ) -> TaskResult:
     if dry_run:
         logger.skip(f"[DRY-RUN] {name} (entry={entry}, timeout={timeout_s:.0f}s) tidak mengeksekusi aksi")
@@ -434,7 +453,7 @@ def run_pipeline_task(
         if time.monotonic() >= deadline:
             logger.error(f"Task '{name}' melewati timeout {timeout_s:.0f}s — mengirim post_stop")
             tasker.post_stop().wait()
-            shot = save_error_screenshot(ctrl, name, logger)
+            shot = save_error_screenshot(ctrl, name, logger, mask_uid=mask_uid)
             return TaskResult(
                 name=name,
                 entry=entry,
@@ -451,6 +470,7 @@ def run_pipeline_task(
     ok = bool(status.succeeded)
     status_name = status._status.name if hasattr(status, "_status") else str(status)
     task_detail = job.get()
+    node_names: list[str] = []
     if task_detail and getattr(task_detail, "nodes", None):
         node_names = [getattr(n, "name", "") for n in task_detail.nodes if getattr(n, "name", "")]
         if node_names:
@@ -458,10 +478,18 @@ def run_pipeline_task(
             sink.last_node = node_names[-1]
     if ok:
         logger.done(f"Task '{name}' selesai dalam {elapsed:.2f}s (last={sink.last_node})")
-        return TaskResult(name=name, entry=entry, ok=True, elapsed_s=elapsed, message="succeeded", last_node=sink.last_node)
+        return TaskResult(
+            name=name,
+            entry=entry,
+            ok=True,
+            elapsed_s=elapsed,
+            message="succeeded",
+            last_node=sink.last_node,
+            nodes_hit=node_names,
+        )
 
     logger.error(f"Task '{name}' gagal (status={status_name}, elapsed={elapsed:.2f}s, last={sink.last_node})")
-    shot = save_error_screenshot(ctrl, name, logger)
+    shot = save_error_screenshot(ctrl, name, logger, mask_uid=mask_uid)
     return TaskResult(
         name=name,
         entry=entry,
@@ -470,4 +498,5 @@ def run_pipeline_task(
         message=f"status={status_name}",
         error_shot=shot,
         last_node=sink.last_node,
+        nodes_hit=node_names,
     )

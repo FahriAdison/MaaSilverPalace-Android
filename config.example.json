@@ -1,0 +1,33 @@
+{
+  "device": null,
+  "input": "maatouch",
+  "screencap": "auto",
+  "no_launch": false,
+  "enabled_tasks": [
+    "startup",
+    "mail",
+    "roam",
+    "estate",
+    "pass",
+    "achievements",
+    "newspaper",
+    "freetime",
+    "farming"
+  ],
+  "privacy": {
+    "mask_uid": true
+  },
+  "report": {
+    "save_json": true
+  },
+  "coffee": {
+    "stage": 1,
+    "max_runs": 3,
+    "skip_reward": false
+  },
+  "farm": {
+    "stage": "both",
+    "vitality": 180,
+    "tier": "auto"
+  }
+}

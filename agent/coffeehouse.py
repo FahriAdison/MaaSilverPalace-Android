@@ -19,6 +19,7 @@ from maa.custom_action import CustomAction
 
 from .device import PROJECT_ROOT, DeviceTarget
 from .logger import RunLogger
+from .privacy import save_masked_image
 from .safety import is_redline_text
 
 DEBUG_DIR = PROJECT_ROOT / "scratch" / "coffee"
@@ -191,13 +192,13 @@ def match_order_to_tiles(
     return best
 
 
-def _save_debug_frame(img: np.ndarray, prefix: str, logger: RunLogger) -> None:
+def _save_debug_frame(img: np.ndarray, prefix: str, logger: RunLogger, *, mask_uid: bool = True) -> None:
     try:
         DEBUG_DIR.mkdir(parents=True, exist_ok=True)
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         out = DEBUG_DIR / f"{prefix}_{ts}.png"
-        cv2.imwrite(str(out), img)
-        logger.warn(f"Debug frame Kedai Kopi disimpan: {out}")
+        save_masked_image(out, img, mask_uid=mask_uid)
+        logger.warn(f"Debug frame Kedai Kopi disimpan{' (UID dimask)' if mask_uid else ''}: {out}")
     except Exception as exc:
         logger.warn(f"Gagal simpan debug frame: {exc}")
 
@@ -253,6 +254,20 @@ class CoffeeWalkToCounterAction(CustomAction):
         return False
 
 
+# Multi-language EN+ID keywords (inspired by MaaSilverPalace multi-lang vocabulary & SilverCityGambler debounce)
+STEP1_KEYWORDS = ("biji", "kopi", "ukuran", "bean", "cup", "size")
+STEP2_KEYWORDS = ("bahan", "dasar", "sirop", "krim", "base", "syrup", "cream", "topping")
+SETTLEMENT_KEYWORDS = (
+    "operasional selesai",
+    "operasional gagal",
+    "ulasan",
+    "operation complete",
+    "operation failed",
+    "review",
+)
+LOBBY_TAB_KEYWORDS = ("operasional biasa", "regular operation", "daily operation")
+
+
 class CoffeeSessionLoopAction(CustomAction):
     """Run up to max_runs safe Kedai Kopi matches using zero-OCR OpenCV self-template matching."""
 
@@ -261,11 +276,14 @@ class CoffeeSessionLoopAction(CustomAction):
         logger: RunLogger,
         config: Optional[CoffeeConfig] = None,
         metrics: Optional[dict[str, str]] = None,
+        *,
+        mask_uid: bool = True,
     ) -> None:
         super().__init__()
         self.logger = logger
         self.config = config or CoffeeConfig()
         self.metrics = metrics if metrics is not None else {}
+        self.mask_uid = mask_uid
 
     def _grab(self, ctrl: Any) -> Optional[np.ndarray]:
         job = ctrl.post_screencap().wait()
@@ -287,6 +305,7 @@ class CoffeeSessionLoopAction(CustomAction):
         ft_parsed = parse_free_time(ft_texts)
         free_time = ft_parsed[0] if ft_parsed else -1
         if ft_parsed:
+            self.metrics.setdefault("waktu_luang_start", f"{ft_parsed[0]}/{ft_parsed[1]}")
             self.metrics["waktu_luang"] = f"{ft_parsed[0]}/{ft_parsed[1]}"
             self.logger.ocr(f"Kedai Kopi Lobby Waktu Luang: {ft_parsed[0]}/{ft_parsed[1]}")
         else:
@@ -492,6 +511,7 @@ class CoffeeSessionLoopAction(CustomAction):
         last_panel_hdr = ""
         tick = 0
         unknown_saved = False
+        settlement_streak = 0  # debounce 2 consecutive frames (inspired by SilverCityGambler)
 
         while time.monotonic() - t0 < self.config.match_timeout_s:
             img = self._grab(ctrl)
@@ -503,25 +523,30 @@ class CoffeeSessionLoopAction(CustomAction):
             # Check lobby return (unexpectedly exited)
             if tick % 4 == 0:
                 lobby_hdr = " ".join(_ocr_texts(context, img, [80, 68, 220, 52])).lower()
-                if "operasional biasa" in lobby_hdr:
+                if any(k in lobby_hdr for k in LOBBY_TAB_KEYWORDS):
                     self.logger.warn("Kembali ke Lobby Kedai Kopi tanpa layar settlement")
                     return True, False, served
 
-            # Check settlement header frequently when no right panel action or every 2 ticks
+            # Check settlement header with 2-frame debounce to avoid mid-animation false hits
             center_hdr = " ".join(_ocr_texts(context, img, SETTLEMENT_HEADER_ROI)).lower()
-            if any(k in center_hdr for k in ("operasional selesai", "operasional gagal", "ulasan")):
-                claimed, _spent = self._handle_settlement(context, ctrl, img, stage_cost)
-                return True, claimed, served
+            if any(k in center_hdr for k in SETTLEMENT_KEYWORDS):
+                settlement_streak += 1
+                if settlement_streak >= 2:
+                    claimed, _spent = self._handle_settlement(context, ctrl, img, stage_cost)
+                    return True, claimed, served
+                time.sleep(0.45)
+                continue
+            settlement_streak = 0
 
-            # Read right panel header to distinguish Step 1 vs Step 2
+            # Read right panel header to distinguish Step 1 vs Step 2 (ID + EN fallback)
             panel_hdr = " ".join(_ocr_texts(context, img, PANEL_HEADER_ROI)).lower()
-            if "biji" in panel_hdr or "kopi" in panel_hdr or "ukuran" in panel_hdr:
+            if any(k in panel_hdr for k in STEP1_KEYWORDS):
                 if panel_hdr != last_panel_hdr:
                     last_panel_hdr = panel_hdr
                 if self._solve_step1(ctrl, img):
                     last_progress = time.monotonic()
                     continue
-            elif "bahan" in panel_hdr or "dasar" in panel_hdr or "sirop" in panel_hdr or "krim" in panel_hdr:
+            elif any(k in panel_hdr for k in STEP2_KEYWORDS):
                 if panel_hdr != last_panel_hdr:
                     last_panel_hdr = panel_hdr
                 if self._solve_step2(ctrl, img):
@@ -530,12 +555,12 @@ class CoffeeSessionLoopAction(CustomAction):
                     continue
             else:
                 if not unknown_saved and time.monotonic() - last_progress > 8.0:
-                    _save_debug_frame(img, "debug_unknown", self.logger)
+                    _save_debug_frame(img, "debug_unknown", self.logger, mask_uid=self.mask_uid)
                     unknown_saved = True
                 time.sleep(0.6)
 
             if time.monotonic() - last_progress >= self.config.no_progress_timeout_s:
-                _save_debug_frame(img, "debug_stuck", self.logger)
+                _save_debug_frame(img, "debug_stuck", self.logger, mask_uid=self.mask_uid)
                 self._exit_match_force(context, ctrl)
                 return False, False, served
 

@@ -22,7 +22,7 @@ Non-root Android daily assistant for **Silver Palace** (`com.elementagames.silve
 > **Experimental & Educational Disclaimer** — This project is under active development strictly for educational, non-commercial research into external Android UI automation using ADB + Computer Vision / OCR (`MinicapStream` + `ppocr_v5` + `Maatouch`). It does **not** modify APK files, inject code, hook processes, or read game memory. Use entirely at your own risk in accordance with the game's Terms of Service.
 
 > [!NOTE]
-> Pipelines, coordinates, and OCR patterns are calibrated for **Silver Palace Android `v1.0.0.41` (Indonesian UI, `1280×720` landscape)**. For architecture notes and full UI mapping, see [DESIGN.md](DESIGN.md) and [EXPLORATION_ATLAS.md](EXPLORATION_ATLAS.md) *(written in Indonesian)*.
+> Pipelines, coordinates, and OCR patterns are calibrated for **Silver Palace Android `v1.0.0.41` (Indonesian UI, `1280×720` landscape)**. For architecture notes, full UI mapping, and ecosystem comparisons, see [DESIGN.md](DESIGN.md), [EXPLORATION_ATLAS.md](EXPLORATION_ATLAS.md), and [UPGRADE_BENCHMARK.md](UPGRADE_BENCHMARK.md) *(written in Indonesian)*.
 
 ---
 
@@ -68,7 +68,8 @@ Account safety is enforced across both pipeline JSON definitions and Python cust
   2. `_exit_lobby_to_world()` verifies the `Operasional Biasa` header before pressing `Close X (1184, 39)`.
   3. **`SP_Refill_Cancel`** + `REDLINE_PATTERNS` automatically press **`Batal`** whenever a `Tambahkan Waktu Luang` / refill modal appears (never `Konfirmasi`).
 - **Anti-Stuck & Diagnostics**: every task enforces bounded `timeout` / `max_hit`, handles disconnects (`SP_Reconnect_Confirm` for `Kode Error: 66`), and saves failure screenshots to `scratch/errors/` (gitignored).
-- **Privacy Guard**: no emails, account names, UIDs, or tokens are ever stored in the repository.
+- **Privacy Guard**: no emails, account names, UIDs, or tokens are ever stored in the repository, and saved error/debug screenshots automatically black out the bottom-left UID region (`x=0..260, y=680..720` at `1280×720`, inspired by `yiboTvT/ok-spa`) without modifying raw CV/OCR frames (`--no-mask-uid` to disable).
+- **Structured Run Reports**: prints module statuses, total elapsed time, `Vitality` / `Waktu Luang` snapshots, and triggered claim/guard actions at the end of every run, and writes a privacy-safe JSON report to `scratch/reports/` (`--no-report` to disable).
 
 ---
 
@@ -93,11 +94,12 @@ Account safety is enforced across both pipeline JSON definitions and Python cust
 - `ppocr_v5` OCR models (`det.onnx`, `rec.onnx`, `keys.txt`) under `assets/resource/model/ocr/` *(automatically symlinked from the local `MaaMCP` cache if present)*.
 - Do **not** run `MaaMCP` or Mobilerun concurrently with `runner.py` (avoids `minicap`/input daemon conflicts).
 
-### Installation
+### Installation & Optional Config Profile
 ```bash
 git clone https://github.com/FahriAdison/MaaSilverPalace-Android.git
 cd MaaSilverPalace-Android
 pip install -r requirements.txt
+cp config.example.json config.json   # optional; gitignored local defaults (CLI flags override config.json)
 ```
 *(In the Redfinger `uv`/`MaaMCP` setup, invoke `/root/.local/share/uv/tools/maa-mcp/bin/python` directly.)*
 
@@ -141,8 +143,10 @@ $PY runner.py --task farm                                            # both (spl
 $PY runner.py --task farm --farm-stage exp --farm-vitality 90 --farm-tier 1
 $PY runner.py --task farm --farm-stage motive --farm-vitality 90 --farm-tier auto
 
-# Backend & logging options
-$PY runner.py --task all --input adbshell --log-file daily.log
+# Backend, config & logging options
+$PY runner.py --config config.json --task all
+$PY runner.py --task all --input adbshell --log-file daily.log --no-report
+$PY runner.py --task all --no-mask-uid
 ```
 
 ### Example Daily Schedule (Cron / Termux)
@@ -160,10 +164,13 @@ MaaSilverPalace-Android/
 │   └── icon.png                   # Local project icon (160×160 RGBA PNG)
 ├── agent/
 │   ├── __init__.py
-│   ├── coffeehouse.py             # 2D Coffeehouse solver (zero-OCR OpenCV) & CustomAction
+│   ├── coffeehouse.py             # 2D Coffeehouse solver (zero-OCR OpenCV, 2-frame debounce, EN+ID fallback)
+│   ├── config.py                  # Centralized config.json loader (defaults -> config -> CLI)
 │   ├── device.py                  # ADB discovery/dedup, landscape reconnect, MinicapStream + Maatouch, Gboard guard
-│   ├── farming.py                 # Opt-in Ajang Uji auto-farm (Persiapan Harian) & CustomAction
+│   ├── farming.py                 # Opt-in Ajang Uji auto-farm (Persiapan Harian, 2-frame result debounce)
 │   ├── logger.py                  # Structured logger [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[WARN]/[ERROR]
+│   ├── privacy.py                 # Bottom-left UID redaction for saved debug/error screenshots
+│   ├── report.py                  # End-of-run summary formatter & privacy-safe JSON report writer
 │   ├── safety.py                  # Redline regex patterns, Peristiwa Kota whitelist/blocklist & IME constants
 │   └── tasks.py                   # Tasker wrapper + CustomRecognition / CustomAction registry
 ├── assets/resource/
@@ -182,8 +189,10 @@ MaaSilverPalace-Android/
 │   ├── image/                     # 4 clean templates (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
 │   └── model/ocr/                 # Local ppocr_v5 cache/symlink (gitignored)
 ├── runner.py                      # CLI entry point
+├── config.example.json            # Sample config profile (copy to gitignored config.json)
 ├── DESIGN.md                      # Architecture & technical benchmarks (Indonesian)
 ├── EXPLORATION_ATLAS.md           # Full Android UI map (Indonesian)
+├── UPGRADE_BENCHMARK.md           # GitHub ecosystem comparison & upgrade matrix (Indonesian)
 ├── LICENSE                        # GNU GPLv3
 ├── README.md                      # English README
 ├── README.id.md                   # Indonesian README
@@ -195,7 +204,8 @@ MaaSilverPalace-Android/
 
 ## Limitations & Roadmap
 
-- **Language & resolution scope**: tuned for Indonesian UI at `1280×720` landscape (with basic EN regex fallbacks on key headers).
+- **Latest full live check**: `--task all` passed **`9/9` (`308.71s`)** including live daily-reset claims on `Peristiwa Kota`, `Jelajah Kota` tasks & `20–100` milestones, and `Truthfinder's Warrant` (`Riwayat Harian`/`Mingguan`/`Periode Ini` + `Jurnal`).
+- **Language & resolution scope**: tuned for Indonesian UI at `1280×720` landscape (with basic EN regex fallbacks on key headers & Coffeehouse).
 - **`coffee` Stages 2–6**: Stage 1 (`Panduan Pemula`) is fully live-verified including multi-slot cup/topping orders; Stages 2–6 (potential heat/foam QTE bars) are not live-tested yet and dump debug frames to `scratch/coffee/` when unknown screens appear.
 - **`farm` CLI end-to-end**: every underlying flow (hourglass entry, Parry-free combat rotation, `Ganti Mode → Batal`, `×2=60` / `×1=30` beacon claim, `Ajang Uji Berhasil`, and `Jelajah Kota` milestone claiming) was live-verified; the unified `--task farm` CLI wrapper is currently verified via unit tests and `--dry-run`.
 - **Not automated yet**: `Riwayat Bounty`, `Scarlet Gambit`, `Turnamen Berkuda Kerajaan`, `Eksperimen Pikiran`, `Hilbert's Hotel`, and `Ungkap Personel Berbahaya`.

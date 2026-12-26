@@ -22,7 +22,7 @@ Asisten otomatisasi tugas harian (*Daily Assistant*) non-root untuk **Silver Pal
 > **Disclaimer Eksperimental** — Proyek ini berada dalam tahap pengembangan aktif untuk pembelajaran dan otomatisasi UI eksternal berbasis ADB + Computer Vision / OCR (`MinicapStream` + `ppocr_v5` + `Maatouch`). Tidak ada modifikasi file APK, injeksi proses, maupun pembacaan memori game. Seluruh penggunaan berada pada tanggung jawab pengguna sesuai *Terms of Service* game.
 
 > [!NOTE]
-> Pipeline, koordinat, dan pola OCR dikalibrasi untuk **Silver Palace Android `v1.0.0.41` (UI Bahasa Indonesia, `1280×720` landscape)**. Untuk detail desain dan pemetaan UI lengkap, lihat [DESIGN.md](DESIGN.md) dan [EXPLORATION_ATLAS.md](EXPLORATION_ATLAS.md).
+> Pipeline, koordinat, dan pola OCR dikalibrasi untuk **Silver Palace Android `v1.0.0.41` (UI Bahasa Indonesia, `1280×720` landscape)**. Untuk detail desain, pemetaan UI, dan perbandingan ekosistem GitHub, lihat [DESIGN.md](DESIGN.md), [EXPLORATION_ATLAS.md](EXPLORATION_ATLAS.md), dan [UPGRADE_BENCHMARK.md](UPGRADE_BENCHMARK.md).
 
 ---
 
@@ -68,7 +68,8 @@ Keamanan akun adalah prioritas utama di seluruh pipeline dan custom action:
   2. `_exit_lobby_to_world()` wajib memverifikasi header `Operasional Biasa` sebelum menekan `Close X (1184, 39)`.
   3. **`SP_Refill_Cancel`** + `REDLINE_PATTERNS` otomatis menekan **`Batal`** bila modal `Tambahkan Waktu Luang` / refill pernah terbuka (nol klik `Konfirmasi`).
 - **Auto-Dismiss & Anti-Stuck**: setiap task memiliki batas `timeout`, `max_hit`, pengecekan `SP_Reconnect_Confirm` (`Kode Error: 66`), dan otomatis menyimpan screenshot error ke `scratch/errors/` (di-gitignore).
-- **Guard Privasi**: tidak menyimpan email, nama akun, UID, maupun token ke repositori.
+- **Guard Privasi**: tidak menyimpan email, nama akun, UID, maupun token ke repositori, serta otomatis memasker hitam area UID pojok kiri bawah (`x=0..260, y=680..720` pada `1280×720`, terinspirasi `yiboTvT/ok-spa`) pada setiap screenshot error/debug tanpa mengubah frame mentah CV/OCR (`--no-mask-uid` untuk mematikan).
+- **Laporan Akhir Terstruktur**: mencetak status tiap modul, durasi total, snapshot `Vitality` & `Waktu Luang`, daftar klaim/guard yang terpicu, serta menyimpan laporan JSON aman ke `scratch/reports/` (`--no-report` untuk mematikan).
 
 ---
 
@@ -93,11 +94,12 @@ Keamanan akun adalah prioritas utama di seluruh pipeline dan custom action:
 - Model OCR `ppocr_v5` (`det.onnx`, `rec.onnx`, `keys.txt`) di `assets/resource/model/ocr/` *(otomatis di-symlink dari cache `MaaMCP` jika sudah tersedia)*.
 - Pastikan tidak menjalankan `MaaMCP` atau Mobilerun bersamaan dengan `runner.py` (mencegah konflik daemon `minicap`/input).
 
-### Instalasi
+### Instalasi & Profil Konfigurasi Opsional
 ```bash
 git clone https://github.com/FahriAdison/MaaSilverPalace-Android.git
 cd MaaSilverPalace-Android
 pip install -r requirements.txt
+cp config.example.json config.json   # opsional; di-gitignore (flag CLI tetap override config.json)
 ```
 *(Di lingkungan `MaaMCP` / `uv` Redfinger, cukup langsung pakai interpreter `/root/.local/share/uv/tools/maa-mcp/bin/python`.)*
 
@@ -141,8 +143,10 @@ $PY runner.py --task farm                                            # both (bag
 $PY runner.py --task farm --farm-stage exp --farm-vitality 90 --farm-tier 1
 $PY runner.py --task farm --farm-stage motive --farm-vitality 90 --farm-tier auto
 
-# Opsi backend & logging
-$PY runner.py --task all --input adbshell --log-file daily.log
+# Opsi config, backend & logging
+$PY runner.py --config config.json --task all
+$PY runner.py --task all --input adbshell --log-file daily.log --no-report
+$PY runner.py --task all --no-mask-uid
 ```
 
 ### Contoh Jadwal Harian (Cron / Termux)
@@ -160,10 +164,13 @@ MaaSilverPalace-Android/
 │   └── icon.png                   # Ikon proyek lokal (160×160 PNG)
 ├── agent/
 │   ├── __init__.py
-│   ├── coffeehouse.py             # Solver 2D Kedai Kopi (zero-OCR OpenCV) & CustomAction
+│   ├── coffeehouse.py             # Solver 2D Kedai Kopi (zero-OCR OpenCV, debounce 2-frame, fallback EN+ID)
+│   ├── config.py                  # Loader config.json terpusat (defaults -> config -> CLI)
 │   ├── device.py                  # Auto-detect/dedup ADB, landscape reconnect, MinicapStream + Maatouch, Gboard guard
-│   ├── farming.py                 # Auto-farm opt-in Ajang Uji (Persiapan Harian) & CustomAction
+│   ├── farming.py                 # Auto-farm opt-in Ajang Uji (Persiapan Harian, debounce 2-frame hasil)
 │   ├── logger.py                  # Format log terstruktur [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[WARN]/[ERROR]
+│   ├── privacy.py                 # Masking UID pojok kiri bawah untuk screenshot debug/error
+│   ├── report.py                  # Ringkasan akhir run & penulis laporan JSON aman
 │   ├── safety.py                  # Redline patterns, whitelist/blocklist Peristiwa Kota & konstanta IME
 │   └── tasks.py                   # Wrapper Tasker + CustomRecognition & CustomAction registry
 ├── assets/resource/
@@ -182,8 +189,10 @@ MaaSilverPalace-Android/
 │   ├── image/                     # 4 template bersih (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
 │   └── model/ocr/                 # Symlink/cache lokal ppocr_v5 (di-gitignore)
 ├── runner.py                      # Entry point CLI
+├── config.example.json            # Contoh profil config (salin ke config.json yang di-gitignore)
 ├── DESIGN.md                      # Arsitektur & benchmark teknis
 ├── EXPLORATION_ATLAS.md           # Peta UI menyeluruh Silver Palace Android
+├── UPGRADE_BENCHMARK.md           # Perbandingan ekosistem GitHub & matriks upgrade
 ├── requirements.txt
 └── .gitignore                     # Abaikan scratch/, *.log, .venv/, __pycache__/, *.onnx
 ```

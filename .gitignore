@@ -2,6 +2,7 @@
 scratch/
 *.log
 debug/
+config.json
 
 # Python
 __pycache__/

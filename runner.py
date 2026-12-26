@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import sys
+import time
 from pathlib import Path
 from typing import Optional
 
 from agent.coffeehouse import CoffeeConfig
+from agent.config import load_config
 from agent.device import (
     connect_controller,
     discover_devices,
@@ -17,6 +18,7 @@ from agent.device import (
 )
 from agent.farming import FarmConfig
 from agent.logger import RunLogger
+from agent.report import format_run_summary, write_json_report
 from agent.safety import GAME_ACTIVITY, GAME_PACKAGE
 from agent.tasks import TaskResult, build_tasker, run_pipeline_task
 
@@ -43,8 +45,10 @@ TASK_GROUPS: dict[str, list[str]] = {
 }
 
 
-def resolve_task_list(task_arg: str) -> list[str]:
+def resolve_task_list(task_arg: str, default_all: Optional[list[str]] = None) -> list[str]:
     key = task_arg.lower()
+    if key == "all" and default_all:
+        return [t for t in default_all if t in TASK_REGISTRY]
     if key in TASK_GROUPS:
         return list(TASK_GROUPS[key])
     if key in TASK_REGISTRY:
@@ -58,26 +62,32 @@ def main(argv: Optional[list[str]] = None) -> int:
         description="Silver Palace Android Daily Assistant (MaaFramework 6.0.0)"
     )
     parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="Path file konfigurasi JSON (default: config.json jika ada; CLI override config)",
+    )
+    parser.add_argument(
         "--task",
         default="all",
-        help="Task atau grup yang dijalankan (default: all)",
+        help="Task atau grup yang dijalankan (default: all -> enabled_tasks di config.json)",
     )
     parser.add_argument(
         "--device",
         default=None,
-        help="Serial ADB eksplisit (default: auto-detect & dedup ro.serialno)",
+        help="Serial ADB eksplisit (override config.json)",
     )
     parser.add_argument(
         "--input",
         choices=("maatouch", "adbshell"),
-        default="maatouch",
-        help="Backend input Android (default: maatouch, fallback adbshell)",
+        default=None,
+        help="Backend input Android (default dari config.json atau maatouch)",
     )
     parser.add_argument(
         "--screencap",
         choices=("auto", "MinicapStream", "MinicapDirect", "RawWithGzip"),
-        default="auto",
-        help="Metode screencap (default: auto -> MinicapStream)",
+        default=None,
+        help="Metode screencap (default dari config.json atau auto -> MinicapStream)",
     )
     parser.add_argument(
         "--dry-run",
@@ -87,7 +97,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument(
         "--no-launch",
         action="store_true",
+        default=None,
         help="Jangan panggil am start jika game belum di foreground",
+    )
+    parser.add_argument(
+        "--no-mask-uid",
+        action="store_true",
+        help="Matikan auto-masking UID pojok kiri bawah pada screenshot error/debug",
+    )
+    parser.add_argument(
+        "--no-report",
+        action="store_true",
+        help="Jangan simpan file laporan JSON ke scratch/reports/",
     )
     parser.add_argument(
         "--list",
@@ -97,37 +118,38 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument(
         "--max-coffee-runs",
         type=int,
-        default=3,
-        help="Batas sesi Kedai Kopi untuk --task coffee (default: 3)",
+        default=None,
+        help="Batas sesi Kedai Kopi untuk --task coffee (override config.json)",
     )
     parser.add_argument(
         "--coffee-stage",
         type=int,
-        default=1,
-        help="Stage Operasional Biasa untuk --task coffee (1-6, 0=tertinggi terbuka; default: 1)",
+        default=None,
+        help="Stage Operasional Biasa untuk --task coffee (1-6, 0=tertinggi terbuka)",
     )
     parser.add_argument(
         "--coffee-skip-reward",
         action="store_true",
+        default=None,
         help="Mainkan Kedai Kopi tanpa mengklaim hadiah Waktu Luang ('Lewati dan Keluar')",
     )
     parser.add_argument(
         "--farm-stage",
         choices=("exp", "motive", "both"),
-        default="both",
-        help="Target stage Persiapan Harian untuk --task farm (default: both)",
+        default=None,
+        help="Target stage Persiapan Harian untuk --task farm (override config.json)",
     )
     parser.add_argument(
         "--farm-vitality",
         type=int,
-        default=180,
-        help="Batas pemakaian Vitality untuk --task farm (default: 180, kelipatan 30)",
+        default=None,
+        help="Batas pemakaian Vitality untuk --task farm (kelipatan 30)",
     )
     parser.add_argument(
         "--farm-tier",
         choices=("auto", "1", "2", "3"),
-        default="auto",
-        help="Tingkat kesulitan --task farm (auto=turun 1 tier jika gagal; default: auto)",
+        default=None,
+        help="Tingkat kesulitan --task farm (auto=turun 1 tier jika gagal)",
     )
     parser.add_argument(
         "--log-file",
@@ -148,38 +170,54 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     logger = RunLogger(args.log_file)
     try:
-        tasks = resolve_task_list(args.task)
+        cfg = load_config(args.config)
+    except Exception as exc:
+        logger.error(f"Gagal membaca config: {exc}")
+        return 2
+
+    if cfg.source_path:
+        logger.step(f"Config dimuat dari: {cfg.source_path}")
+
+    device_arg = args.device if args.device is not None else cfg.device
+    input_mode = args.input if args.input is not None else cfg.input
+    screencap_mode = args.screencap if args.screencap is not None else cfg.screencap
+    no_launch = cfg.no_launch if args.no_launch is None else args.no_launch
+    mask_uid = cfg.mask_uid and not args.no_mask_uid
+    save_report = cfg.save_report_json and not args.no_report and not args.dry_run
+
+    try:
+        tasks = resolve_task_list(args.task, default_all=cfg.enabled_tasks)
     except ValueError as exc:
         logger.error(str(exc))
         return 2
 
-    targets = discover_devices(preferred_serial=args.device)
+    targets = discover_devices(preferred_serial=device_arg)
     if not targets:
         logger.error("Tidak ada perangkat ADB aktif.")
         return 1
     target = targets[0]
     logger.step(f"Device terpilih: {target.serial} (hw={target.hw_serial}, wm={target.resolution})")
 
-    if not args.dry_run and not args.no_launch:
+    if not args.dry_run and not no_launch:
         fg = foreground_package(target.adb_path, target.serial)
         if GAME_PACKAGE not in fg:
             launch_game(target.adb_path, target.serial, GAME_PACKAGE, GAME_ACTIVITY, logger)
 
     ctrl, sm_used, im_used = connect_controller(
-        target, input_mode=args.input, screencap_mode=args.screencap, logger=logger
+        target, input_mode=input_mode, screencap_mode=screencap_mode, logger=logger
     )
-    logger.step(f"Backend aktif: screencap={sm_used}, input={im_used}")
+    logger.step(f"Backend aktif: screencap={sm_used}, input={im_used}, mask_uid={mask_uid}")
 
     metrics: dict[str, str] = {}
     coffee_cfg = CoffeeConfig(
-        max_runs=max(0, args.max_coffee_runs),
-        stage=args.coffee_stage,
-        skip_reward=args.coffee_skip_reward,
+        max_runs=max(0, cfg.coffee_max_runs if args.max_coffee_runs is None else args.max_coffee_runs),
+        stage=cfg.coffee_stage if args.coffee_stage is None else args.coffee_stage,
+        skip_reward=cfg.coffee_skip_reward if args.coffee_skip_reward is None else args.coffee_skip_reward,
     )
     farm_cfg = FarmConfig(
-        stage=args.farm_stage,
-        target_vitality=max(0, args.farm_vitality),
-        tier=args.farm_tier,
+        stage=cfg.farm_stage if args.farm_stage is None else args.farm_stage,
+        target_vitality=max(0, cfg.farm_vitality if args.farm_vitality is None else args.farm_vitality),
+        tier=cfg.farm_tier if args.farm_tier is None else args.farm_tier,
     )
     _, tasker, sink = build_tasker(
         ctrl,
@@ -188,8 +226,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         device_target=target,
         coffee_config=coffee_cfg,
         farm_config=farm_cfg,
+        mask_uid=mask_uid,
     )
 
+    run_t0 = time.monotonic()
     results: list[TaskResult] = []
     try:
         for task_key in tasks:
@@ -203,6 +243,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 entry=entry,
                 timeout_s=timeout_s,
                 dry_run=args.dry_run,
+                mask_uid=mask_uid,
             )
             results.append(res)
             if not res.ok:
@@ -210,25 +251,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     finally:
         ensure_gboard_ime(target.adb_path, target.serial, logger)
 
-    print("\n=== Ringkasan ===")
-    all_ok = True
-    for r in results:
-        status = "OK" if r.ok else "FAIL"
-        extra = f" | shot={r.error_shot}" if r.error_shot else ""
-        print(f"  - {r.name:12s} [{status}] {r.elapsed_s:5.2f}s  {r.message}{extra}")
-        if not r.ok:
-            all_ok = False
-    if metrics:
-        print("\n=== Status Resource (Read-Only) ===")
-        if "vitality" in metrics:
-            print(f"  - Vitality     : {metrics['vitality']}")
-        if "waktu_luang" in metrics:
-            print(f"  - Waktu Luang  : {metrics['waktu_luang']}")
-        if "coffee_summary" in metrics:
-            print(f"  - Kedai Kopi   : {metrics['coffee_summary']}")
-        if "farm_summary" in metrics:
-            print(f"  - Auto-Farm    : {metrics['farm_summary']}")
-    return 0 if all_ok else 1
+    total_elapsed = round(time.monotonic() - run_t0, 2)
+    print(format_run_summary(results, metrics, total_elapsed_s=total_elapsed, dry_run=args.dry_run))
+    if save_report:
+        rpt = write_json_report(results, metrics, total_elapsed_s=total_elapsed, dry_run=args.dry_run)
+        logger.step(f"Laporan JSON disimpan: {rpt}")
+
+    return 0 if all(r.ok for r in results) else 1
 
 
 if __name__ == "__main__":
