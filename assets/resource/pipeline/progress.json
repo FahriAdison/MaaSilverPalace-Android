@@ -1,0 +1,51 @@
+{
+  "SP_ProgressTrack": {
+    "doc": "Opt-in read-only progress tracker: baca Rencana Bertahap, Komisi -> Pengembangan Bisnis (Hilbert's Hotel), dan Eksperimen Pikiran (Brainstorm timer & bintang Ongoing Project)",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Progress_EnsureWorld"
+    ]
+  },
+  "SP_Progress_EnsureWorld": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 45000,
+    "next": [
+      "SP_Progress_Run",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Refill_Cancel",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Pengumuman_Close",
+      "[JumpBack]SP_MapFilter_Close",
+      "[JumpBack]SP_BackArrow_Close",
+      "[JumpBack]SP_ReturnWorld_HomeIcon",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Progress_Run": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "hud_attack_core.png",
+        "roi": [960, 490, 110, 100],
+        "threshold": 0.72
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "SP_ProgressCollect",
+        "custom_action_param": {}
+      }
+    },
+    "post_delay": 1000,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ],
+    "on_error": [
+      "SP_ReturnToHome"
+    ]
+  }
+}

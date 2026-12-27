@@ -204,6 +204,16 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
         rt = find_imbalan_reward_dots(img)
         self.assertEqual(rt, [(388, 227)])
 
+    def test_progress_parsers(self) -> None:
+        from agent.progress import parse_brainstorm, parse_business_dev, parse_stage_plan
+
+        self.assertEqual(parse_stage_plan(["Fase 1", "Kegiatan Diselesaikan", "5/7", "100", "20000"]), "Fase 1 5/7 (+100 Crystal)")
+        self.assertIn("Hilbert's Hotel", parse_business_dev(["Pengembangan Bisnis", "Hilbert's Hotel", "Package Locator"]))
+        br = parse_brainstorm(["Brainstorm", "14hr 19i", "121", "*1Z130", "Hipotesis 10"])
+        self.assertIn("14hr19j", br)
+        self.assertIn("0/21,12/30", br)
+        self.assertIn("Hipotesis 10", br)
+
 
 if __name__ == "__main__":
     unittest.main()

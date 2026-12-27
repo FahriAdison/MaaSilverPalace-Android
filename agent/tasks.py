@@ -27,6 +27,7 @@ from .farming import FarmAjangUjiAction, FarmConfig
 from .gambit import GambitAdvisorAction, GambitConfig, GambitWalkToTableAction
 from .logger import RunLogger
 from .partner import PartnerSafeCheckAction
+from .progress import ProgressTrackerAction
 from .privacy import save_masked_image
 from .safety import is_blocked_event_tab, is_redline_text
 
@@ -425,6 +426,7 @@ def build_tasker(
     res.register_custom_action("SP_GambitAdvisorRun", GambitAdvisorAction(logger, gambit_config, shared_metrics))
     res.register_custom_action("SP_ExploreClaimAll", ExploreClaimAction(logger, shared_metrics, mask_uid=mask_uid))
     res.register_custom_action("SP_PartnerSafeCheck", PartnerSafeCheckAction(logger, shared_metrics, mask_uid=mask_uid))
+    res.register_custom_action("SP_ProgressCollect", ProgressTrackerAction(logger, shared_metrics))
     if not res.post_bundle(str(resource_dir)).wait().succeeded:
         raise RuntimeError(f"Gagal load resource bundle: {resource_dir}")
     tasker = Tasker()

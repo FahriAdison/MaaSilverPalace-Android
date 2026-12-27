@@ -96,6 +96,8 @@ def format_run_summary(
             lines.append(f"    - Eksplorasi   : {metrics['explore_summary']}")
         if "partner_summary" in metrics:
             lines.append(f"    - Partner      : {metrics['partner_summary']}")
+        if "progress_summary" in metrics:
+            lines.append(f"    - Progress     : {metrics['progress_summary']}")
     return "\n".join(lines)
 
 

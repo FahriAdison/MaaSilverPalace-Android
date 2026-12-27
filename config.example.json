@@ -34,5 +34,8 @@
   "partner": {
     "max_avatars": 5,
     "check_outing": true
+  },
+  "progress": {
+    "enabled": false
   }
 }
