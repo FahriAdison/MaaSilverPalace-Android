@@ -85,6 +85,44 @@
     },
     "post_delay": 1500
   },
+  "SP_HUD_OpenAgenda": {
+    "doc": "Overworld O(1) shortcut ke Agenda (839, 44) — jauh dari blok merah Revelation (878..956); max_hit=1 agar otomatis fallback ke Menu P1",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "hud_attack_core.png",
+        "roi": [960, 490, 110, 100],
+        "threshold": 0.72
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [833, 38, 12, 12]
+      }
+    },
+    "post_delay": 1800,
+    "max_hit": 1
+  },
+  "SP_HUD_ExpandShortcuts": {
+    "doc": "Overworld expand chevron < (768, 44) untuk membuka pintasan Rencana Bertahap, Warrant, & Peristiwa Kota",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "hud_attack_core.png",
+        "roi": [960, 490, 110, 100],
+        "threshold": 0.72
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [763, 38, 10, 12]
+      }
+    },
+    "post_delay": 900,
+    "max_hit": 1
+  },
   "SP_ReturnWorld_HomeIcon": {
     "doc": "Navigasi O(1) dari sub-menu langsung ke Overworld lewat ikon Home kanan atas (1124, 39)",
     "recognition": {

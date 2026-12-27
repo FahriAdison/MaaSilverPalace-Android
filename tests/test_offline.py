@@ -214,6 +214,29 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
         self.assertIn("0/21,12/30", br)
         self.assertIn("Hipotesis 10", br)
 
+    def test_revelation_hud_hard_block_and_pipeline_clicks(self) -> None:
+        import json
+        from agent.safety import SAFE_OVERWORLD_SHORTCUTS, is_forbidden_hud_tap
+
+        # Hard-block rejects Revelation icon center (909, 44) & margins
+        self.assertTrue(is_forbidden_hud_tap(909, 44))
+        self.assertTrue(is_forbidden_hud_tap(920, 44))
+        self.assertTrue(is_forbidden_hud_tap(880, 10))
+        # All whitelisted Overworld shortcuts remain allowed
+        for name, (sx, sy) in SAFE_OVERWORLD_SHORTCUTS.items():
+            self.assertFalse(is_forbidden_hud_tap(sx, sy), f"shortcut {name} salah terblokir")
+
+        # Audit all Overworld-anchored Click targets in pipelines against Revelation zone
+        for pf in sorted((PROJECT_ROOT / "assets" / "resource" / "pipeline").glob("*.json")):
+            data = json.loads(pf.read_text(encoding="utf-8"))
+            for nname, body in data.items():
+                reco = body.get("recognition", {})
+                if reco.get("type") == "TemplateMatch" and reco.get("param", {}).get("template") == "hud_attack_core.png":
+                    tgt = body.get("action", {}).get("param", {}).get("target")
+                    if isinstance(tgt, list) and len(tgt) == 4:
+                        cx, cy = tgt[0] + tgt[2] // 2, tgt[1] + tgt[3] // 2
+                        self.assertFalse(is_forbidden_hud_tap(cx, cy), f"{pf.name}:{nname} klik zona Revelation ({cx},{cy})")
+
 
 if __name__ == "__main__":
     unittest.main()

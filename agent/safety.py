@@ -43,6 +43,26 @@ def is_blocked_event_tab(texts: list[str]) -> str | None:
     return None
 
 
+# Overworld top-right HUD hard-block around Revelation/Gacha icon (measured center=(909,44), x=891..927).
+REVELATION_HUD_BLOCK_BOX = (878, 0, 956, 88)
+
+# Verified safe Overworld top-right shortcuts (1280x720, measured pixel centers).
+SAFE_OVERWORLD_SHORTCUTS: dict[str, tuple[int, int]] = {
+    "chevron": (768, 44),
+    "agenda": (839, 44),
+    "rekan": (987, 44),
+    "tas": (1055, 44),
+    "karakter": (1115, 44),
+    "menu": (1189, 44),
+}
+
+
+def is_forbidden_hud_tap(x: int, y: int) -> bool:
+    """Return True if an Overworld HUD coordinate falls inside the Revelation/Gacha block zone."""
+    x1, y1, x2, y2 = REVELATION_HUD_BLOCK_BOX
+    return x1 <= x <= x2 and y1 <= y <= y2
+
+
 def is_redline_text(texts: list[str]) -> str | None:
     """Return the first matching redline substring if unsafe text is detected."""
     for t in texts:

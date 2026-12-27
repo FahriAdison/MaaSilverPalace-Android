@@ -18,6 +18,7 @@
       "[JumpBack]SP_Reconnect_Confirm",
       "[JumpBack]SP_Loading_Wait",
       "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_HUD_OpenAgenda",
       "[JumpBack]SP_Menu_OpenFromWorld",
       "[JumpBack]SP_ReturnWorld_CloseStar"
     ]
