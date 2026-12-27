@@ -237,6 +237,26 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
                         cx, cy = tgt[0] + tgt[2] // 2, tgt[1] + tgt[3] // 2
                         self.assertFalse(is_forbidden_hud_tap(cx, cy), f"{pf.name}:{nname} klik zona Revelation ({cx},{cy})")
 
+    def test_audit_equestrian_dot_and_pola_counter(self) -> None:
+        import cv2
+        import numpy as np
+        from agent.audit import count_pola_ten_crystal_rows, has_equestrian_red_dot
+
+        blank = np.zeros((720, 1280, 3), dtype=np.uint8)
+        self.assertFalse(has_equestrian_red_dot(blank))
+        cv2.circle(blank, (310, 214), 6, (15, 15, 240), thickness=-1)
+        self.assertTrue(has_equestrian_red_dot(blank))
+
+        items = [
+            ([1025, 200, 25, 20], "10"),
+            ([1025, 206, 25, 20], "10"),  # duplicate close y ignored
+            ([1025, 290, 25, 20], "10"),
+            ([1025, 380, 25, 20], "1O"),  # OCR O fallback
+            ([1025, 470, 25, 20], "10"),
+            ([1025, 560, 25, 20], "10"),
+        ]
+        self.assertEqual(count_pola_ten_crystal_rows(items), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

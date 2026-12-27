@@ -269,23 +269,23 @@ Dipetakan menggunakan Agent DevKit (`MinicapStream` + `ppocr_v5`, seluruh screen
 
 Diurutkan berdasarkan: **(a)** nilai guna harian/mingguan, **(b)** keunggulan unik Android / belum ada di repo PC lain, dan **(c)** keamanan & keandalan CV/OCR:
 
-1. **Hardening Universal Recovery v2 (`Pengumuman` `(1015, 178)` + Drawer `Tampilkan Lainnya` + Panah Kembali `<` `(1184, 39)`)**
+1. **Selesai (`cfc5c5d`) — Hardening Universal Recovery v2** (`SP_Pengumuman_Close (1018, 168)`, `SP_MapFilter_Close` drawer scrim, & `SP_BackArrow_Close` `< (1184, 39)` dengan template `ui_back_arrow.png`).
    - *(a)* Tinggi — mencegah nyangkut di seluruh task `--task all` saat modal event/filter terbuka.
    - *(b)* Spesifik Android `1280×720` (4 layar baru teridentifikasi tanpa `ui_close_star.png` / dengan `Home` ter-scrim).
    - *(c)* **Sangat tinggi** — 100% zero-spend, murni navigasi `common.json`.
-2. **Audit & Claim `Partner` (`Level Keakraban`, `Memoir`, `Keliling Silvernia`) — Zero-Spend Checker + Klaim Aman**
-   - *(a)* Tinggi — red-dot aktif terlihat di hampir seluruh avatar karakter (sumber hadiah afinitas & cerita harian/berkala).
+2. **Selesai (`4e49fda`) — Audit & Claim `Partner` (`--task partner`, `Imbalan` Level Keakraban + kuota `Keliling Silvernia`, hard-block `Kado`)**
+   - *(a)* Tinggi — lulus live klaim 4/4 avatar ber-red-dot (`Tinsley`, `Alf`, `Cynthia II`, `Gratia`).
    - *(b)* **Belum disentuh 5 repo PC referensi**.
-   - *(c)* Tinggi — layar 2D murni setelah loading `~7.5s` (dengan guard larangan klik `Kado` otomatis agar tidak menghabiskan item).
-3. **Tracker Progres `Rencana Bertahap` (`Fase 1..N`), `Komisi -> Pengembangan Bisnis` (`Hilbert's Hotel` unlock), & Timer `Eksperimen Pikiran` (`Brainstorm`)**
-   - *(a)* Tinggi — memberi laporan harian `5/7`, `100 Crystal` reward fase, sisa waktu siklus `Brainstorm` (`700 Crystal`), dan status unlock `Hilbert's Hotel` tanpa perlu membuka manual.
+   - *(c)* Tinggi — deteksi red-dot melingkar pada ikon hadiah `Imbalan` tanpa menyentuh `Kado`.
+3. **Selesai (`580c43a`) — Tracker Progres `--task progress` (`Rencana Bertahap`, `Komisi -> Pengembangan Bisnis`, & `Eksperimen Pikiran`)**
+   - *(a)* Tinggi — lulus live `34.28s`, laporan JSON `scratch/reports/`.
    - *(b)* Ringan, 100% orisinal Android CLI JSON report (`scratch/reports/`).
    - *(c)* **Sangat tinggi** — read-only murni, tanpa risiko salah klik item.
-4. **Overworld `O(1)` HUD Fast-Navigation + Guard `Mode Klasik` / `Kunci Minimap`**
-   - *(a)* Menengah–Tinggi — mempercepat eksekusi `--task all` (bisa langsung lompat ke `Agenda` / `Peristiwa Kota` / `Pass` via bar atas saat collapsed/expanded) dan memberi peringatan di `--task farm` bila `Mode Klasik` / `Kunci Minimap` belum ideal.
-   - *(b)* Khusus tata letak Android (tetap memakai hard-block `Revelation` `(920, 44)`!).
-   - *(c)* Tinggi — read-only check + template anchor ketat agar mustahil menyentuh `(920, 44)`.
-5. **Audit `Talent` (`Equestrian Skill` red-dot) & `Pola Tempur` (`100 Crystal` Checklist) + Opt-In Auto `Konversi Material` Preview**
+4. **Selesai (`3bd6ebc`) — Overworld `O(1)` HUD Fast-Navigation (`SP_HUD_OpenAgenda (839, 44)` + `REVELATION_HUD_BLOCK_BOX` + catatan `Mode Klasik` / `Kunci Minimap`)**
+   - *(a)* Menengah–Tinggi — lulus live `--task roam` dalam `20.53s` langsung via `SP_HUD_OpenAgenda`.
+   - *(b)* Khusus tata letak Android (hard-block `Revelation` center `(909, 44)` teruji unit test negatif).
+   - *(c)* Tinggi — fallback otomatis `Menu P1` dengan `max_hit: 1`.
+5. **Selesai (`--task audit`) — Audit Read-Only `Talent` (`Equestrian Skill`) & `Pola Tempur` (`100 Crystal` Checklist)**
    - *(a)* Menengah — membantu pemain melihat `10` stage `Pola Tempur` (`Pelatihan Dasar` + `Pelatihan Khusus`) yang masih menyisakan `10 Crystal` dan mengingatkan saat poin `Equestrian Skill` menumpuk.
    - *(b)* Unik dibanding 5 repo PC (fokus panduan progres akun Android non-root).
    - *(c)* Tinggi untuk mode read-only checklist *(eksekusi crafting/upgrade tetap manual)*.

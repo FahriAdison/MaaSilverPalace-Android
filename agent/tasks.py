@@ -19,6 +19,7 @@ from maa.event_sink import NotificationType
 from maa.resource import Resource
 from maa.tasker import Tasker
 
+from .audit import AuditTalentPolaAction
 from .bounty import BountyStatusReadReco
 from .coffeehouse import CoffeeConfig, CoffeeSessionLoopAction, CoffeeWalkToCounterAction
 from .device import LOCAL_RESOURCE_DIR, PROJECT_ROOT, DeviceTarget, ensure_ocr_symlink
@@ -427,6 +428,7 @@ def build_tasker(
     res.register_custom_action("SP_ExploreClaimAll", ExploreClaimAction(logger, shared_metrics, mask_uid=mask_uid))
     res.register_custom_action("SP_PartnerSafeCheck", PartnerSafeCheckAction(logger, shared_metrics, mask_uid=mask_uid))
     res.register_custom_action("SP_ProgressCollect", ProgressTrackerAction(logger, shared_metrics))
+    res.register_custom_action("SP_AuditCollect", AuditTalentPolaAction(logger, shared_metrics))
     if not res.post_bundle(str(resource_dir)).wait().succeeded:
         raise RuntimeError(f"Gagal load resource bundle: {resource_dir}")
     tasker = Tasker()

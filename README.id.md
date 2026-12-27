@@ -52,6 +52,9 @@ Modul yang mengonsumsi resource aktivitas (`Waktu Luang` atau `Vitality` normal)
 | :--- | :--- | :---: | :--- |
 | `coffee` | `--max-coffee-runs`, `--coffee-stage`, `--coffee-skip-reward` | **Lulus live (`auto` Stage 3 & Stage 1)** | Mini-game 2D **`Kedai Kopi` (Coffeehouse)** dengan **zero-OCR OpenCV self-template matching** (`0.55 × multi-scale TM_CCOEFF_NORMED + 0.45 × HS histogram`, skor `0.84–0.95`). Mendukung `--coffee-stage auto` (stage tertinggi terbuka). Teruji live: Stage 1 (`14` gelas, `+4,000 Ounce`, `-4 Waktu Luang`) & Stage 3 `Perpaduan Kopi dan Susu` (`15` gelas, skip-reward `142.35s`, `Waktu Luang` tetap `86/300`). Auto-skip bila `Waktu Luang < biaya`. |
 | `bounty` | — | **Lulus live (read-only)** | Cek Menu Page 2 → **`Riwayat Bounty`** (kosong vs target aktif) tanpa combat/belanja. Catatan: `Pertukaran Barang Unik` membuka toko `Argent Docks` dan tetap diblokir keras. |
+| `partner` | — | **Lulus live (4/4 klaim)** | Menu P1 → **`Partner`** (loading adaptif), deteksi avatar red-dot kanan (`x≈1182`), klaim hadiah gratis **`Imbalan`** (`Level Keakraban`, **hard-block `Kado`**), dan cek kuota `Keliling Silvernia`. Teruji live: klaim `Tinsley`, `Alf`, `Cynthia II`, `Gratia` (`49.28s`). |
+| `progress` | — | **Lulus live (read-only)** | Snapshot **`Rencana Bertahap`** (fase & hadiah `100 Crystal`), **`Komisi -> Pengembangan Bisnis`** (`Hilbert's Hotel`, `Package Locator`, `Misi Bounty`), dan **`Eksperimen Pikiran`** (timer `Brainstorm` & bintang `Ongoing Project`). |
+| `audit` | — | **Lulus live (read-only)** | Hitung baris reward `10 Crystal` tersisa di **`Pola Tempur`** (`Pelatihan Dasar` + `Pelatihan Khusus`, hingga `100 Crystal`) dan cek red-dot **`Talent -> Equestrian Skill`** tanpa upgrade/combat. |
 | `gambit` | `--gambit-mode advisor` | **Lulus live (read-only)** | Masuk Lobby **`Scarlet Gambit` (Red Vine Duel)**, baca progres lawan & `Waktu Luang` (berhenti kiri `+`), keluar dengan debounce 2-frame, dan menyediakan evaluator poker pure-Python (`evaluate_best_hand()`). Memblokir keras `Transaksi Rahasia`. |
 | `farm` | `--farm-stage exp\|motive\|both`, `--farm-vitality N`, `--farm-tier auto\|1\|2\|3` | **Lulus live (`240 -> 1/240`)** | Auto-farm **`Ajang Uji → Persiapan Harian`** (`Combat Training` / `Motive Analysis`). Memakai **Vitality normal** via beacon `×2=60` / `×1=30`. Teruji live **`240/240 -> 1/240` (`684.83s`)**: `Combat Training #3` (`2× ×2 = 120v`) + `Motive Analysis #3` (`2× ×2 = 120v`). Auto-turun tier pada `auto` bila gagal/timeout, berhenti bila sisa `Vitality < 30` atau gagal 2× di Tier 1, otomatis tekan `Batal` pada dialog `Ganti Mode` (bantuan Parry), dan keluar bersih dari `Ajang Uji Berhasil`. |
 
@@ -142,8 +145,11 @@ $PY runner.py --task coffee --coffee-stage auto --max-coffee-runs 1 --coffee-ski
 $PY runner.py --task coffee --max-coffee-runs 1
 $PY runner.py --task coffee --coffee-stage 1 --max-coffee-runs 3
 
-# Opt-in: Read-only Bounty & Scarlet Gambit Advisor
+# Opt-in: Read-only Bounty, Partner, Progress, Audit & Scarlet Gambit Advisor
 $PY runner.py --task bounty
+$PY runner.py --task partner
+$PY runner.py --task progress
+$PY runner.py --task audit
 $PY runner.py --task gambit --gambit-mode advisor
 
 # Opt-in: Auto-Farm Ajang Uji (Persiapan Harian)
@@ -173,6 +179,7 @@ MaaSilverPalace-Android/
 │   └── icon.png                   # Ikon proyek lokal (160×160 PNG)
 ├── agent/
 │   ├── __init__.py
+│   ├── audit.py                   # Audit read-only opt-in Pola Tempur (100-Crystal) & Talent Equestrian
 │   ├── bounty.py                  # Checker read-only opt-in Riwayat Bounty
 │   ├── coffeehouse.py             # Solver 2D Kedai Kopi (zero-OCR OpenCV, --coffee-stage auto, debounce 2-frame, EN+ID)
 │   ├── config.py                  # Loader config.json terpusat (defaults -> config -> CLI)
@@ -181,16 +188,18 @@ MaaSilverPalace-Android/
 │   ├── farming.py                 # Auto-farm opt-in Ajang Uji (Persiapan Harian, Overworld quest-agnostic, debounce 2-frame)
 │   ├── gambit.py                  # Advisor read-only opt-in Scarlet Gambit + evaluator poker pure-Python
 │   ├── logger.py                  # Format log terstruktur [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[WARN]/[ERROR]
+│   ├── partner.py                 # Klaim aman Partner Imbalan zero-spend (hard-block Kado)
 │   ├── privacy.py                 # Masking UID pojok kiri bawah untuk screenshot debug/error
+│   ├── progress.py                # Tracker read-only opt-in Rencana Bertahap, Bisnis & Brainstorm
 │   ├── report.py                  # Ringkasan akhir run & penulis laporan JSON aman
 │   ├── safety.py                  # Redline patterns, whitelist/blocklist Peristiwa Kota & konstanta IME
 │   └── tasks.py                   # Wrapper Tasker + CustomRecognition & CustomAction registry
 ├── assets/resource/
-│   ├── pipeline/                  # 14 pipeline JSON (132 node, 0 dangling)
-│   │   ├── common.json            # Anchors, recovery, ReconnectGuard, RefillCancel, ParryAssistCancel, TutorialCarousel
+│   ├── pipeline/                  # 17 pipeline JSON (147 node, 0 dangling)
+│   │   ├── common.json            # Anchors, Recovery v2 (Pengumuman, scrim filter, back arrow), HUD O(1), guard
 │   │   ├── startup.json           # Title Screen -> Overworld
 │   │   ├── mail_checkin.json      # Mail + Peristiwa Kota dinamis (whitelist aman, tahan badge Baru)
-│   │   ├── daily_roam.json        # Agenda -> Jelajah Kota + milestone
+│   │   ├── daily_roam.json        # Agenda -> Jelajah Kota + milestone (O(1) HUD fast-nav)
 │   │   ├── estate.json            # Properti Kota
 │   │   ├── pass.json              # Truthfinder's Warrant
 │   │   ├── achievements.json      # Pencapaian (full-grid Menu P2 OCR)
@@ -200,8 +209,11 @@ MaaSilverPalace-Android/
 │   │   ├── farming.json           # Vitality read-only + SP_FarmAjangUji opt-in
 │   │   ├── coffee.json            # Auto Kedai Kopi opt-in (--coffee-stage auto)
 │   │   ├── bounty.json            # Checker read-only opt-in Riwayat Bounty
+│   │   ├── partner.json           # Klaim aman Partner Imbalan opt-in zero-spend
+│   │   ├── progress.json          # Tracker read-only opt-in Rencana Bertahap / Bisnis / Brainstorm
+│   │   ├── audit.json             # Audit read-only opt-in Talent & Pola Tempur
 │   │   └── gambit.json            # Advisor read-only opt-in Scarlet Gambit
-│   ├── image/                     # 5 template bersih (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon, explore_gift_badge)
+│   ├── image/                     # 6 template bersih (hud_attack_core, ui_home_icon, ui_close_star, ui_back_arrow, menu_mail_icon, explore_gift_badge)
 │   └── model/ocr/                 # Symlink/cache lokal ppocr_v5 (di-gitignore)
 ├── .agents/skills/pipeline-guide/ # Skill workflow pembuatan & kalibrasi pipeline
 ├── tools/

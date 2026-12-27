@@ -25,7 +25,9 @@ Panduan wajib untuk coding agent yang bekerja di repositori ini. Baca sebelum me
 
 ## 3. Daftar Merah Permanen (Zero-Spend Redlines)
 Dilarang keras mengklik, mengonfirmasi, atau mengotomatisasi pembelian/penghapusan pada:
-- **`Revelation` / Gacha / Pull** (`Merengkuh Gemintang`, `Telur Kejutan`, `Debut Rekan`).
+- **`Revelation` / Gacha / Pull** (`Merengkuh Gemintang`, `Telur Kejutan`, `Debut Rekan`, ikon HUD Overworld `(909, 44)` / blok `REVELATION_HUD_BLOCK_BOX`).
+- **`Kado`** di layar `Partner` (dilarang memberikan/mengonsumsi item kado; di-hard-block di `agent/partner.py`).
+- **`Uraikan`** (salvage Motive di `Tas`).
 - **`Toko`**, **`Argent Docks`**, termasuk **`Pertukaran Barang Unik`** (`Kabar Kota -> Pertukaran Barang Unik` membuka toko `Argent Docks`).
 - **`Transaksi Rahasia`** (toko di Lobby `Scarlet Gambit`).
 - **`Pembelian Level`**, **`Buka Beacon of Truth`** (`Truthfinder's Warrant`), **`Beli Jon's Pizza`** (`Properti Kota`).

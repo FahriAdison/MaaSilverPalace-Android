@@ -1,0 +1,51 @@
+{
+  "SP_AuditCheck": {
+    "doc": "Opt-in 100% read-only audit: cek checklist 100 Crystal Pola Tempur (Dasar + Khusus) & red-dot Equestrian Skill di Talent",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Audit_EnsureWorld"
+    ]
+  },
+  "SP_Audit_EnsureWorld": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 45000,
+    "next": [
+      "SP_Audit_Run",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Refill_Cancel",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Pengumuman_Close",
+      "[JumpBack]SP_MapFilter_Close",
+      "[JumpBack]SP_BackArrow_Close",
+      "[JumpBack]SP_ReturnWorld_HomeIcon",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Audit_Run": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "hud_attack_core.png",
+        "roi": [960, 490, 110, 100],
+        "threshold": 0.72
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "SP_AuditCollect",
+        "custom_action_param": {}
+      }
+    },
+    "post_delay": 1000,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ],
+    "on_error": [
+      "SP_ReturnToHome"
+    ]
+  }
+}

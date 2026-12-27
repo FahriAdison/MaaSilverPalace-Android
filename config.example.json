@@ -37,5 +37,8 @@
   },
   "progress": {
     "enabled": false
+  },
+  "audit": {
+    "enabled": false
   }
 }
