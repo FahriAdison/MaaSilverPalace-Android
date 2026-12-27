@@ -49,8 +49,10 @@ Modules that spend activity resources (*Waktu Luang* or normal *Vitality*) remai
 
 | CLI Task | Key Flags | Test Status | Summary |
 | :--- | :--- | :---: | :--- |
-| `coffee` | `--max-coffee-runs`, `--coffee-stage`, `--coffee-skip-reward` | **Live passed (`claim` & `skip`)** | 2D **`Kedai Kopi` (Coffeehouse)** solver using **zero-OCR OpenCV self-template matching** (`0.55 × multi-scale TM_CCOEFF_NORMED + 0.45 × HS histogram`, live scores `0.84–0.95`). Stage 1 live: `14` cups, `3` leaves, `+4,000 Ounce` (`-4 Waktu Luang`). Auto-skips when `Waktu Luang < cost`. |
-| `farm` | `--farm-stage exp\|motive\|both`, `--farm-vitality N`, `--farm-tier auto\|1\|2\|3` | **Flow live-verified + dry-run/unit tested** | Auto-farms **`Ajang Uji → Persiapan Harian`** (`Combat Training` / `Motive Analysis`) using **normal Vitality only** (`×2=60` / `×1=30` beacon claim). Auto-drops tier on `auto` after failure/timeout, stops safely if `Vitality < 30` or after 2 consecutive Tier 1 fails, auto-cancels `Ganti Mode` (Parry assist) via `Batal`, and exits `Ajang Uji Berhasil` cleanly. |
+| `coffee` | `--max-coffee-runs`, `--coffee-stage`, `--coffee-skip-reward` | **Live passed (`auto` Stage 3 & Stage 1)** | 2D **`Kedai Kopi` (Coffeehouse)** solver using **zero-OCR OpenCV self-template matching** (`0.55 × multi-scale TM_CCOEFF_NORMED + 0.45 × HS histogram`, live scores `0.84–0.95`). Supports `--coffee-stage auto` (highest unlocked). Live verified: Stage 1 (`14` cups, `+4,000 Ounce`, `-4 Waktu Luang`) & Stage 3 `Perpaduan Kopi dan Susu` (`15` cups, skip-reward `142.35s`, `Waktu Luang` kept at `86/300`). Auto-skips when `Waktu Luang < cost`. |
+| `bounty` | — | **Live passed (read-only)** | Checks Menu Page 2 → **`Riwayat Bounty`** (empty vs active tracking targets) without entering combat or purchases. Note: `Pertukaran Barang Unik` opens `Argent Docks` shop and remains hard-blocked. |
+| `gambit` | `--gambit-mode advisor` | **Live passed (read-only)** | Enters **`Scarlet Gambit` (Red Vine Duel)** Lobby, reads opponent progress & `Waktu Luang` (stops left of `+`), exits with 2-frame debounce, and ships a pure-Python poker hand evaluator (`evaluate_best_hand()`). Hard-blocks `Transaksi Rahasia`. |
+| `farm` | `--farm-stage exp\|motive\|both`, `--farm-vitality N`, `--farm-tier auto\|1\|2\|3` | **Live passed (`240 -> 1/240`)** | Auto-farms **`Ajang Uji → Persiapan Harian`** (`Combat Training` / `Motive Analysis`) using **normal Vitality only** (`×2=60` / `×1=30` beacon claim). Live verified **`240/240 -> 1/240` (`684.83s`)**: `Combat Training #3` (`2× ×2 = 120v`) + `Motive Analysis #3` (`2× ×2 = 120v`). Auto-drops tier on `auto` after failure/timeout, stops safely if `Vitality < 30` or after 2 consecutive Tier 1 fails, auto-cancels `Ganti Mode` (Parry assist) via `Batal`, and exits `Ajang Uji Berhasil` cleanly. |
 
 ---
 
@@ -59,7 +61,7 @@ Modules that spend activity resources (*Waktu Luang* or normal *Vitality*) remai
 Account safety is enforced across both pipeline JSON definitions and Python custom actions:
 
 - **Hard Redlines (`agent/safety.py`)** — strictly forbidden from clicking or confirming:
-  - `Revelation` (gacha/pulls), `Toko`, `Argent Docks`, `Pembelian Level`, `Buka Beacon of Truth`, `Beli Jon's Pizza`.
+  - `Revelation` (gacha/pulls), `Toko`, `Argent Docks` (including `Pertukaran Barang Unik`), `Transaksi Rahasia` (in `Scarlet Gambit`), `Pembelian Level`, `Buka Beacon of Truth`, `Beli Jon's Pizza`.
   - Gacha/lottery tabs inside `Peristiwa Kota`: **`Merengkuh Gemintang`** & **`Debut Rekan`** (explicitly blocked by `SP_EventTabBlocked`).
   - `+` refill icons for `Vitality` / `Waktu Luang`, Crystals, or stamina recovery items.
   - Destructive actions: `Bersihkan Mail` / `Hapus`, gear salvage/recycle, or leaving friends/guilds.
@@ -134,12 +136,17 @@ $PY runner.py --task freetime      # Read Waktu Luang (X/300) read-only
 $PY runner.py --task farming       # Read Vitality (X/240) read-only
 
 # Opt-in: Auto Kedai Kopi (2D mini-game)
+$PY runner.py --task coffee --coffee-stage auto --max-coffee-runs 1 --coffee-skip-reward
 $PY runner.py --task coffee --max-coffee-runs 1
-$PY runner.py --task coffee --max-coffee-runs 1 --coffee-skip-reward
 $PY runner.py --task coffee --coffee-stage 1 --max-coffee-runs 3
+
+# Opt-in: Read-only Bounty & Scarlet Gambit Advisor
+$PY runner.py --task bounty
+$PY runner.py --task gambit --gambit-mode advisor
 
 # Opt-in: Auto-Farm Ajang Uji (Persiapan Harian)
 $PY runner.py --task farm                                            # both (split 180 Vitality)
+$PY runner.py --task farm --farm-stage both --farm-vitality 240 --farm-tier auto
 $PY runner.py --task farm --farm-stage exp --farm-vitality 90 --farm-tier 1
 $PY runner.py --task farm --farm-stage motive --farm-vitality 90 --farm-tier auto
 
@@ -164,20 +171,22 @@ MaaSilverPalace-Android/
 │   └── icon.png                   # Local project icon (160×160 RGBA PNG)
 ├── agent/
 │   ├── __init__.py
-│   ├── coffeehouse.py             # 2D Coffeehouse solver (zero-OCR OpenCV, 2-frame debounce, EN+ID fallback)
+│   ├── bounty.py                  # Opt-in read-only Riwayat Bounty checker
+│   ├── coffeehouse.py             # 2D Coffeehouse solver (zero-OCR OpenCV, --coffee-stage auto, 2-frame debounce, EN+ID)
 │   ├── config.py                  # Centralized config.json loader (defaults -> config -> CLI)
 │   ├── device.py                  # ADB discovery/dedup, landscape reconnect, MinicapStream + Maatouch, Gboard guard
-│   ├── farming.py                 # Opt-in Ajang Uji auto-farm (Persiapan Harian, 2-frame result debounce)
+│   ├── farming.py                 # Opt-in Ajang Uji auto-farm (Persiapan Harian, quest-agnostic Overworld, 2-frame debounce)
+│   ├── gambit.py                  # Opt-in read-only Scarlet Gambit advisor + pure-Python poker hand evaluator
 │   ├── logger.py                  # Structured logger [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[WARN]/[ERROR]
 │   ├── privacy.py                 # Bottom-left UID redaction for saved debug/error screenshots
 │   ├── report.py                  # End-of-run summary formatter & privacy-safe JSON report writer
 │   ├── safety.py                  # Redline regex patterns, Peristiwa Kota whitelist/blocklist & IME constants
 │   └── tasks.py                   # Tasker wrapper + CustomRecognition / CustomAction registry
 ├── assets/resource/
-│   ├── pipeline/                  # 11 JSON pipelines (114 nodes, 0 dangling)
+│   ├── pipeline/                  # 13 JSON pipelines (127 nodes, 0 dangling)
 │   │   ├── common.json            # Anchors, recovery, ReconnectGuard, RefillCancel, ParryAssistCancel, TutorialCarousel
 │   │   ├── startup.json           # Title Screen -> Overworld
-│   │   ├── mail_checkin.json      # Mail + dynamic Peristiwa Kota (safe whitelist)
+│   │   ├── mail_checkin.json      # Mail + dynamic Peristiwa Kota (safe whitelist, Baru-badge hardened)
 │   │   ├── daily_roam.json        # Agenda -> Jelajah Kota + milestones
 │   │   ├── estate.json            # Properti Kota
 │   │   ├── pass.json              # Truthfinder's Warrant
@@ -185,7 +194,9 @@ MaaSilverPalace-Android/
 │   │   ├── newspaper.json         # Telusuri (full-grid Menu P2 OCR + carousel guard)
 │   │   ├── freetime.json          # Kabar Kota (Waktu Luang read-only)
 │   │   ├── farming.json           # Read-only Vitality check + opt-in SP_FarmAjangUji
-│   │   └── coffee.json            # Opt-in Auto Kedai Kopi
+│   │   ├── coffee.json            # Opt-in Auto Kedai Kopi (--coffee-stage auto)
+│   │   ├── bounty.json            # Opt-in read-only Riwayat Bounty check
+│   │   └── gambit.json            # Opt-in read-only Scarlet Gambit advisor
 │   ├── image/                     # 4 clean templates (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
 │   └── model/ocr/                 # Local ppocr_v5 cache/symlink (gitignored)
 ├── runner.py                      # CLI entry point
@@ -206,9 +217,9 @@ MaaSilverPalace-Android/
 
 - **Latest full live check**: `--task all` passed **`9/9` (`308.71s`)** including live daily-reset claims on `Peristiwa Kota`, `Jelajah Kota` tasks & `20–100` milestones, and `Truthfinder's Warrant` (`Riwayat Harian`/`Mingguan`/`Periode Ini` + `Jurnal`).
 - **Language & resolution scope**: tuned for Indonesian UI at `1280×720` landscape (with basic EN regex fallbacks on key headers & Coffeehouse).
-- **`coffee` Stages 2–6**: Stage 1 (`Panduan Pemula`) is fully live-verified including multi-slot cup/topping orders; Stages 2–6 (potential heat/foam QTE bars) are not live-tested yet and dump debug frames to `scratch/coffee/` when unknown screens appear.
-- **`farm` CLI end-to-end**: every underlying flow (hourglass entry, Parry-free combat rotation, `Ganti Mode → Batal`, `×2=60` / `×1=30` beacon claim, `Ajang Uji Berhasil`, and `Jelajah Kota` milestone claiming) was live-verified; the unified `--task farm` CLI wrapper is currently verified via unit tests and `--dry-run`.
-- **Not automated yet**: `Riwayat Bounty`, `Scarlet Gambit`, `Turnamen Berkuda Kerajaan`, `Eksperimen Pikiran`, `Hilbert's Hotel`, and `Ungkap Personel Berbahaya`.
+- **`coffee` Stages 4–6**: Stage 1 (`Panduan Pemula`) and Stage 3 (`Perpaduan Kopi dan Susu` via `--coffee-stage auto`, `15` cups, skip-reward `142.35s`) are live-verified; Stages 4–6 remain locked on the test account and dump debug frames to `scratch/coffee/` when unknown screens/QTEs appear.
+- **`farm` CLI end-to-end**: live-verified **`240/240 -> 1/240`** (`684.83s`) across `Combat Training #3` (`120v`) and `Motive Analysis #3` (`120v`) using normal Vitality only.
+- **Explored read-only (not automated yet)**: see [EXPLORATION_ATLAS.md §6](EXPLORATION_ATLAS.md#6-eksplorasi-mandiri-fitur-unik-di-luar-5-repo-komunitas-pc--pembaruan-step-23) for `Eksplorasi Kota` (unclaimed district gift icons detected), `Gabungkan Material`, `Memory Vault`, `Komisi` (`Hilbert's Hotel` unlock quest), `Eksperimen Pikiran`, `Pola Tempur`, `Turnamen Berkuda Kerajaan`, `Ungkap Personel Berbahaya`, `Ganti Mount`, `Sparrow Mail`, and `Ensiklopedia Tutorial`.
 
 ---
 

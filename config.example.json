@@ -21,7 +21,7 @@
     "save_json": true
   },
   "coffee": {
-    "stage": 1,
+    "stage": "auto",
     "max_runs": 3,
     "skip_reward": false
   },

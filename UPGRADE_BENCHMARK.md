@@ -32,14 +32,24 @@ Hasil riset langsung terhadap repositori komunitas aktif di `github.com/topics/s
    - Debounce 2 frame berurutan saat mendeteksi `Operasional Selesai`/`Gagal` di `coffeehouse.py` dan akhir arena di `farming.py` agar animasi transisi/skor tidak disalahartikan sebagai selesai.
    - Keyword fallback EN+ID pada layar `Kedai Kopi` & log alasan skip/pause yang jelas.
 
-### B. Kandidat Pengembangan Berikutnya (Fase Lanjutan)
-- **Auto-Highest Stage & QTE Support untuk `Kedai Kopi` Stage 2–6** *(setelah kalibrasi live bar suhu/busa di Android)*.
-- **Badge `Baru`-proof Menu Anchoring** *(pelajaran `ok-sp #529/#530`)*.
-- **Read-Only `Scarlet Gambit` Hand Advisor** *(adaptasi logika kartu `SilverCityGambler` tanpa menyentuh `Waktu Luang` secara otomatis)*.
-- **Audit `Riwayat Bounty` / `Pertukaran Barang Unik` read-only** *(tergantung kebutuhan harian)*.
+### B. Status Implementasi Fitur Lanjutan (Terbaru)
+- **Selesai — Badge `Baru`-proof Menu Anchoring (`ffede42`)** *(pelajaran `ok-sp #529/#530`)*: hardening ROI & anchor di `common.json`, `daily_roam.json`, `mail_checkin.json`, `estate.json`, `pass.json`, `freetime.json` agar menghindari strip badge `Baru` (`y=255..272`, `y=353..373`, `y=165..180`).
+- **Selesai — Auto-Highest `Kedai Kopi` Stage (`617da13`)**: perbaikan ROI kartu `Kedai Kopi` (`[70,500,260,110]`), opsi `--coffee-stage auto`, dan lulus uji live Stage #3 `Perpaduan Kopi dan Susu` (`15` gelas, skip-reward `142.35s`, Stage 4–6 masih terkunci di akun utama).
+- **Selesai — `Riwayat Bounty` Read-Only (`b912f73`)**: opt-in `--task bounty` (cek status kontrak aktif/kosong tanpa belanja/combat; `Pertukaran Barang Unik` terkonfirmasi membuka toko `Argent Docks` sehingga diblokir).
+- **Selesai — `Scarlet Gambit` Advisor Read-Only (`be49420`)**: opt-in `--task gambit --gambit-mode advisor` dengan `evaluate_best_hand()` pure-Python (`Straight Flush`..`High Card`), debounce 2-frame exit, `SP_Gambit_StageBack`, dan blokir ketat `Transaksi Rahasia`.
+- **Selesai — Live Full `240 Vitality` `--task farm` (`84f1fa7`)**: `Combat Training #3` (`120v`) + `Motive Analysis #3` (`120v`), `Vitality` `240/240 -> 1/240` dalam `684.83s`.
+
+### C. Eksplorasi Mandiri Fitur Unik Android (Di Luar 5 Repo PC)
+Detail lengkap koordinat, OCR Bahasa Indonesia, dan matriks kelayakan dicatat di **`EXPLORATION_ATLAS.md` §6**:
+- **`Eksplorasi Kota`**: kotak hadiah tampak di `Morgue Street`, `Four Crowns Street`, `Riverside`, `Felix`, `Meadow`, `Bridgehead` (kandidat kuat **Tier 1** berikutnya).
+- **`Gabungkan Material`**, **`Memory Vault` (`Koleksi Pustaka 0/57`, `Kabar dari Penjuru Kota 1/9`)**, **`Komisi -> Pengembangan Bisnis`** (termasuk quest unlock **`Hilbert's Hotel`**!), **`Pola Tempur`** (`Pelatihan Dasar` + `Pelatihan Khusus`), **`Eksperimen Pikiran`** (`Brainstorm` gated `Hipotesis 10` & `Ongoing Project`), **`Turnamen Berkuda Kerajaan`** (4 lintasan × `60 Crystal`), **`Ungkap Personel Berbahaya`** (`Shrieking Harpy`: tombol `Pergi` + `Lacak`), **`Ganti Mount`**, **`Sparrow Mail`**, dan **`Ensiklopedia Tutorial`**.
+
+### D. Kandidat Berikutnya (Opsional)
+- **Audit & klaim hadiah `Eksplorasi Kota`** + **tracker `Komisi` / `Brainstorm`**.
+- **Kalibrasi QTE `Kedai Kopi` Stage 4–6** *(setelah terbuka di akun utama)*.
 - **Opsional mode MCP tipis / Telegram/webhook ringkasan run** *(opt-in tanpa menyimpan secret di repo)*.
 
-### C. Sengaja Tidak Diadopsi
+### E. Sengaja Tidak Diadopsi
 - Modding client, injeksi Lua (`SpBridge`), ekstraksi AES key/model UE5 (`silver-palace-keys`, `SilverPalaceExtractor`).
 - Auto-parry/auto-dodge berbasis pembacaan memori atau hook proses (melanggar prinsip zero-injection & berisiko tinggi terhadap akun).
 - Chest finder / exploration overlay khusus PC (`silver-palace-bureau`).
