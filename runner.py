@@ -37,6 +37,7 @@ TASK_REGISTRY: dict[str, tuple[str, float, str]] = {
     "farming": ("SP_DailyFarmingCheck", 75.0, "Cek Vitality/Stamina read-only di Agenda -> Ajang Uji"),
     "coffee": ("SP_AutoCoffeehouse", 240.0, "Auto Kedai Kopi 2D opt-in (hemat/guard Waktu Luang)"),
     "bounty": ("SP_BountyCheck", 75.0, "Cek status Riwayat Bounty opt-in (read-only, nol belanja)"),
+    "partner": ("SP_PartnerCheck", 95.0, "Audit red-dot Partner & klaim gratis Imbalan opt-in (hard-block Kado)"),
     "gambit": ("SP_GambitAdvisor", 140.0, "Scarlet Gambit opt-in advisor (read-only, nol belanja)"),
     "farm": ("SP_FarmAjangUji", 900.0, "Auto-farm Ajang Uji opt-in (Combat Training / Motive Analysis)"),
 }

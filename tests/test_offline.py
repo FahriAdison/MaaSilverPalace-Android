@@ -182,6 +182,28 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
         arrow = cv2.imread(str(PROJECT_ROOT / "assets" / "resource" / "image" / "ui_back_arrow.png"), cv2.IMREAD_COLOR)
         self.assertIsNotNone(arrow)
 
+    def test_partner_kado_block_and_red_dot_detection(self) -> None:
+        import cv2
+        import numpy as np
+        from agent.partner import AVATAR_SLOT_Y, find_imbalan_reward_dots, find_red_dot_avatars, is_forbidden_partner_tap
+
+        # Hard-block Kado coordinates & label
+        self.assertTrue(is_forbidden_partner_tap(715, 100))
+        self.assertTrue(is_forbidden_partner_tap(200, 300, "Beri Kado"))
+        self.assertFalse(is_forbidden_partner_tap(96, 225, "Imbalan"))
+
+        # Circular red dot on slot 1 (y=232) detected; elongated red hair bar rejected
+        img = np.zeros((720, 1280, 3), dtype=np.uint8)
+        cv2.circle(img, (1210, AVATAR_SLOT_Y[1] - 24), 6, (20, 20, 240), thickness=-1)
+        cv2.rectangle(img, (1200, AVATAR_SLOT_Y[2] - 42), (1232, AVATAR_SLOT_Y[2] - 35), (20, 20, 240), thickness=-1)
+        hits = find_red_dot_avatars(img)
+        self.assertEqual([h[0] for h in hits], [1])
+
+        # Imbalan reward red dot inside x=360..620, y=165..620 returns offset icon center
+        cv2.circle(img, (410, 205), 5, (15, 15, 240), thickness=-1)
+        rt = find_imbalan_reward_dots(img)
+        self.assertEqual(rt, [(388, 227)])
+
 
 if __name__ == "__main__":
     unittest.main()

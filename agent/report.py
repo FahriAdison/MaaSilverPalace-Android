@@ -43,6 +43,10 @@ def summarize_claims(results: list[Any], metrics: dict[str, str] | None = None) 
         label = "Eksplorasi Kota (milestone)"
         if label not in seen:
             labels.append(label)
+    if metrics and "claimed=" in str(metrics.get("partner_summary", "")) and "claimed=0" not in str(metrics.get("partner_summary", "")):
+        label = "Partner (Imbalan)"
+        if label not in seen:
+            labels.append(label)
     return labels
 
 
@@ -90,6 +94,8 @@ def format_run_summary(
             lines.append(f"    - Gambit       : {metrics['gambit_summary']}")
         if "explore_summary" in metrics:
             lines.append(f"    - Eksplorasi   : {metrics['explore_summary']}")
+        if "partner_summary" in metrics:
+            lines.append(f"    - Partner      : {metrics['partner_summary']}")
     return "\n".join(lines)
 
 

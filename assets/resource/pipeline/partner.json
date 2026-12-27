@@ -1,0 +1,63 @@
+{
+  "SP_PartnerCheck": {
+    "doc": "Opt-in zero-spend: buka Menu P1 -> Partner (loading adaptif ~7-12s), pindai avatar red-dot kanan, klaim hadiah gratis 'Imbalan' (hard-block Kado!), baca sisa Keliling Silvernia, lalu pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Partner_EnterStep"
+    ]
+  },
+  "SP_Partner_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 55000,
+    "next": [
+      "SP_Partner_Run",
+      "[JumpBack]SP_Partner_ClickTile",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Refill_Cancel",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Partner_ClickTile": {
+    "doc": "Di Main Menu Page 1, cari label 'Partner' di baris bawah kanan (tahan badge 'Baru') lalu ketuk ikon di atasnya",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)^partner$",
+        "roi": [720, 390, 140, 60]
+      }
+    },
+    "action": { "type": "Click", "param": { "target_offset": [0, -28, 0, 0] } },
+    "post_delay": 3200,
+    "max_hit": 2
+  },
+  "SP_Partner_Run": {
+    "doc": "Jalankan PartnerSafeCheckAction setelah masuk transisi Partner (polling adaptif hingga 12s)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)(keakraban|profil|imbalan|memoir|keliling\\s*silvernia)",
+        "roi": [60, 10, 620, 140]
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "SP_PartnerSafeCheck",
+        "custom_action_param": {}
+      }
+    },
+    "post_delay": 1000,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ],
+    "on_error": [
+      "SP_ReturnToHome"
+    ]
+  }
+}
