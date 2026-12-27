@@ -166,6 +166,22 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
         empty_sky = np.full((720, 1280, 3), 235, dtype=np.uint8)
         self.assertEqual(find_ready_subarea_slots(empty_sky, tmpl), [])
 
+    def test_recovery_v2_order_and_back_arrow_template(self) -> None:
+        import json
+        import cv2
+
+        common = json.loads((PROJECT_ROOT / "assets" / "resource" / "pipeline" / "common.json").read_text(encoding="utf-8"))
+        nxt = common["SP_ReturnToHome_Loop"]["next"]
+        i_peng = nxt.index("[JumpBack]SP_Pengumuman_Close")
+        i_filt = nxt.index("[JumpBack]SP_MapFilter_Close")
+        i_back = nxt.index("[JumpBack]SP_BackArrow_Close")
+        i_home = nxt.index("[JumpBack]SP_ReturnWorld_HomeIcon")
+        self.assertLess(i_peng, i_home)
+        self.assertLess(i_filt, i_home)
+        self.assertLess(i_back, i_home)
+        arrow = cv2.imread(str(PROJECT_ROOT / "assets" / "resource" / "image" / "ui_back_arrow.png"), cv2.IMREAD_COLOR)
+        self.assertIsNotNone(arrow)
+
 
 if __name__ == "__main__":
     unittest.main()
