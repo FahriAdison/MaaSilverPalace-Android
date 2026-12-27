@@ -23,15 +23,15 @@
     ]
   },
   "SP_Pass_EnterFromMenu": {
-    "doc": "Di Main Menu Page 1, ketuk ubin 'Truthfinder's Warrant' (ROI terisolasi dari Revelation x<=1010)",
+    "doc": "Di Main Menu Page 1, cari label 'Warrant'/'Truthfinder' di area label kanan (bebas badge 'Baru' & terisolasi dari Revelation)",
     "recognition": {
       "type": "OCR",
       "param": {
         "expected": "(?i)warrant|truthfinder",
-        "roi": [1015, 290, 95, 45]
+        "roi": [980, 285, 160, 55]
       }
     },
-    "action": { "type": "Click", "param": { "target": [1052, 276, 16, 16] } },
+    "action": { "type": "Click", "param": { "target_offset": [0, -24, 0, 0] } },
     "post_delay": 6500,
     "max_hit": 2
   },

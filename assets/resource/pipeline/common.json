@@ -16,29 +16,49 @@
     "action": { "type": "DoNothing" }
   },
   "SP_InMenu_Anchor": {
-    "doc": "Main Menu Page 1 anchor: teks 'Unstuck' kanan tengah + ikon amplop Mail",
+    "doc": "Main Menu Page 1/2 anchor tahan badge 'Baru' / akun baru (terinspirasi ok-sp #529/#530): teks 'Unstuck' + (ikon Mail ATAU OCR 'Reputasi'/'Level Krisis')",
     "recognition": {
       "type": "And",
       "param": {
         "all_of": [
           {
-            "sub_name": "mail_icon",
-            "recognition": {
-              "type": "TemplateMatch",
-              "param": {
-                "template": "menu_mail_icon.png",
-                "roi": [980, 155, 75, 70],
-                "threshold": 0.78
-              }
-            }
-          },
-          {
             "sub_name": "unstuck_label",
             "recognition": {
               "type": "OCR",
               "param": {
-                "expected": "Unstuck",
+                "expected": "(?i)unstuck",
                 "roi": [1090, 445, 120, 60]
+              }
+            }
+          },
+          {
+            "sub_name": "toolbar_or_profile",
+            "recognition": {
+              "type": "Or",
+              "param": {
+                "any_of": [
+                  {
+                    "sub_name": "mail_icon",
+                    "recognition": {
+                      "type": "TemplateMatch",
+                      "param": {
+                        "template": "menu_mail_icon.png",
+                        "roi": [980, 155, 75, 70],
+                        "threshold": 0.72
+                      }
+                    }
+                  },
+                  {
+                    "sub_name": "profile_stats",
+                    "recognition": {
+                      "type": "OCR",
+                      "param": {
+                        "expected": "(?i)(reputasi|level\\s*krisis)",
+                        "roi": [560, 75, 440, 110]
+                      }
+                    }
+                  }
+                ]
               }
             }
           }
@@ -179,19 +199,18 @@
     ]
   },
   "SP_Menu_NextPage": {
-    "doc": "Dari Main Menu Page 1, ketuk panah kanan (1241, 342) untuk pindah ke Page 2",
+    "doc": "Dari Main Menu Page 1 -> Page 2 via panah kanan (1241, 342); tahan badge 'Baru' & urutan tile akun baru (ok-sp #529/#530)",
     "recognition": {
       "type": "And",
       "param": {
         "all_of": [
           {
-            "sub_name": "mail_icon",
+            "sub_name": "unstuck_label",
             "recognition": {
-              "type": "TemplateMatch",
+              "type": "OCR",
               "param": {
-                "template": "menu_mail_icon.png",
-                "roi": [980, 155, 75, 70],
-                "threshold": 0.78
+                "expected": "(?i)unstuck",
+                "roi": [1090, 445, 120, 60]
               }
             }
           },
@@ -200,8 +219,8 @@
             "recognition": {
               "type": "OCR",
               "param": {
-                "expected": "(?i)peristiwa|agenda|properti",
-                "roi": [140, 285, 220, 55]
+                "expected": "(?i)(peristiwa|agenda|kabar\\s*kota|properti|karakter|komisi)",
+                "roi": [60, 285, 960, 160]
               }
             }
           }
@@ -218,12 +237,12 @@
     "max_hit": 2
   },
   "SP_InMenu_P2_Anchor": {
-    "doc": "Main Menu Page 2 anchor: terlihat 'Pencapaian' atau 'Telusuri' atau 'Riwayat Bounty'",
+    "doc": "Main Menu Page 2 anchor full-grid (tahan badge 'Baru' & tile terkunci pada akun baru)",
     "recognition": {
       "type": "OCR",
       "param": {
-        "expected": "(?i)pencapaian|telusuri|riwayat\\s*bounty|sparrow\\s*mail",
-        "roi": [75, 285, 1110, 150]
+        "expected": "(?i)(pencapaian|telusuri|riwayat\\s*bounty|sparrow\\s*mail|gabungkan|aliansi|eksplorasi\\s*kota|ganti\\s*mount|memory\\s*vault|berita)",
+        "roi": [60, 285, 1140, 165]
       }
     },
     "action": { "type": "DoNothing" }

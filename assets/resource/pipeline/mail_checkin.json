@@ -104,15 +104,15 @@
     ]
   },
   "SP_Events_EnterFromMenu": {
-    "doc": "Di Main Menu, ketuk ubin 'Peristiwa Kota' (ROI terisolasi dari Toko/Revelation)",
+    "doc": "Di Main Menu Page 1, cari label 'Peristiwa' di seluruh sisi kiri (bebas badge 'Baru' y=255..272 & terisolasi dari Toko/Revelation)",
     "recognition": {
       "type": "OCR",
       "param": {
         "expected": "(?i)peristiwa|city\\s*events",
-        "roi": [150, 285, 115, 50]
+        "roi": [60, 285, 420, 155]
       }
     },
-    "action": { "type": "Click" },
+    "action": { "type": "Click", "param": { "target_offset": [0, -24, 0, 0] } },
     "post_delay": 2400,
     "max_hit": 2
   },
