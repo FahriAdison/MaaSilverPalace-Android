@@ -123,9 +123,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     parser.add_argument(
         "--coffee-stage",
-        type=int,
         default=None,
-        help="Stage Operasional Biasa untuk --task coffee (1-6, 0=tertinggi terbuka)",
+        help="Stage Operasional Biasa untuk --task coffee (auto|0|1-6; auto=tertinggi terbuka)",
     )
     parser.add_argument(
         "--coffee-skip-reward",
@@ -209,9 +208,19 @@ def main(argv: Optional[list[str]] = None) -> int:
     logger.step(f"Backend aktif: screencap={sm_used}, input={im_used}, mask_uid={mask_uid}")
 
     metrics: dict[str, str] = {}
+    if args.coffee_stage is None:
+        coffee_stage_val = cfg.coffee_stage
+    elif str(args.coffee_stage).lower() == "auto":
+        coffee_stage_val = 0
+    else:
+        try:
+            coffee_stage_val = max(0, int(args.coffee_stage))
+        except ValueError:
+            logger.error(f"--coffee-stage tidak valid: {args.coffee_stage} (pilih auto atau 0-6)")
+            return 2
     coffee_cfg = CoffeeConfig(
         max_runs=max(0, cfg.coffee_max_runs if args.max_coffee_runs is None else args.max_coffee_runs),
-        stage=cfg.coffee_stage if args.coffee_stage is None else args.coffee_stage,
+        stage=coffee_stage_val,
         skip_reward=cfg.coffee_skip_reward if args.coffee_skip_reward is None else args.coffee_skip_reward,
     )
     farm_cfg = FarmConfig(

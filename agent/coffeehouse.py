@@ -323,6 +323,7 @@ class CoffeeSessionLoopAction(CustomAction):
         else:
             unlocked = [i for i in range(len(LOBBY_STAGE_Y)) if is_stage_unlocked(img, i)]
             idx = unlocked[-1] if unlocked else 0
+            self.logger.step(f"Mode --coffee-stage auto: memilih stage tertinggi terbuka #{idx + 1} (unlocked={[i + 1 for i in unlocked]})")
 
         ctrl.post_click(LOBBY_STAGE_CLICK_X, LOBBY_STAGE_Y[idx]).wait()
         time.sleep(0.8)

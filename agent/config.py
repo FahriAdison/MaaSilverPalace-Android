@@ -79,8 +79,11 @@ def load_config(path: Optional[Path] = None) -> AppConfig:
 
     coffee = raw.get("coffee")
     if isinstance(coffee, dict):
-        if isinstance(coffee.get("stage"), int):
-            cfg.coffee_stage = coffee["stage"]
+        st = coffee.get("stage")
+        if isinstance(st, str) and st.lower() == "auto":
+            cfg.coffee_stage = 0
+        elif isinstance(st, int):
+            cfg.coffee_stage = max(0, st)
         if isinstance(coffee.get("max_runs"), int):
             cfg.coffee_max_runs = max(0, coffee["max_runs"])
         if isinstance(coffee.get("skip_reward"), bool):

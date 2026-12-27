@@ -59,15 +59,15 @@
     "max_hit": 2
   },
   "SP_Coffee_ClickCoffeeCard": {
-    "doc": "Di daftar Aktivitas Hiburan, ketuk kartu 'Kedai Kopi' (180, 400)",
+    "doc": "Di daftar Aktivitas Hiburan, label 'Kedai Kopi' ada di [138,558,94,19] -> klik kartu di atasnya (185, 400)",
     "recognition": {
       "type": "OCR",
       "param": {
         "expected": "(?i)kedai\\s*kopi|coffee\\s*house",
-        "roi": [80, 220, 260, 260]
+        "roi": [70, 500, 260, 110]
       }
     },
-    "action": { "type": "Click", "param": { "target": [170, 385, 24, 24] } },
+    "action": { "type": "Click", "param": { "target": [175, 390, 24, 24] } },
     "post_delay": 2200,
     "max_hit": 2
   },
