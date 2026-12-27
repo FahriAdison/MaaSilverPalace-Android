@@ -4,17 +4,17 @@
 
 # MaaSilverPalace-Android
 
-Asisten otomatisasi tugas harian (*Daily Assistant*) non-root untuk **Silver Palace** versi Android (`com.elementagames.silverpalace.google`, `1280×720` landscape), dibangun di atas **MaaFramework 6.0**, `ppocr_v5`, OpenCV, dan `Maatouch`.
+Asisten **daily automation** non-root untuk **Silver Palace Android** (`com.elementagames.silverpalace.google`, `1280×720` landscape), dibangun di atas **MaaFramework 6.0**, `ppocr_v5`, OpenCV, dan `Maatouch` untuk **Termux** / Linux CLI.
 
 [![MaaFramework](https://img.shields.io/badge/MaaFramework-6.0.0-4c8bf5?style=flat-square)](https://github.com/MaaXYZ/MaaFramework)
 [![Android](https://img.shields.io/badge/Android-12%20Non--Root-3ddc84?style=flat-square&logo=android&logoColor=white)](#benchmark--lingkungan-teruji)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)](#quick-start)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Experimental-f59e0b?style=flat-square)](#batasan--roadmap)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-d6b16a?style=flat-square)](https://github.com/FahriAdison/MaaSilverPalace-Android/releases)
 
 [English](README.md) | **Bahasa Indonesia**
 
-[Fitur](#fitur) · [Keamanan Akun](#account-safety-guardrails) · [Benchmark](#benchmark--lingkungan-teruji) · [Quick Start](#quick-start) · [Perintah CLI](#daftar-perintah-cli) · [Struktur Proyek](#struktur-proyek) · [Acknowledgements](#acknowledgements)
+[Website & Docs](https://fahriadison.github.io/MaaSilverPalace-Android/) · [Releases](https://github.com/FahriAdison/MaaSilverPalace-Android/releases) · [Fitur](#fitur) · [Keamanan Akun](#account-safety-guardrails) · [Quick Start](#quick-start) · [Perintah CLI](#daftar-perintah-cli) · [Struktur Proyek](#struktur-proyek)
 
 </div>
 

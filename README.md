@@ -4,17 +4,17 @@
 
 # MaaSilverPalace-Android
 
-Non-root Android daily assistant for **Silver Palace** (`com.elementagames.silverpalace.google`, `1280×720` landscape), powered by **MaaFramework 6.0**, `ppocr_v5`, OpenCV, and `Maatouch`.
+Non-root **Silver Palace Android** daily automation assistant powered by **MaaFramework 6.0**, `ppocr_v5`, OpenCV, and `Maatouch` — built for **Termux** / Linux CLI (`com.elementagames.silverpalace.google`, `1280×720` landscape).
 
 [![MaaFramework](https://img.shields.io/badge/MaaFramework-6.0.0-4c8bf5?style=flat-square)](https://github.com/MaaXYZ/MaaFramework)
 [![Android](https://img.shields.io/badge/Android-12%20Non--Root-3ddc84?style=flat-square&logo=android&logoColor=white)](#benchmark--tested-environment)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)](#quick-start)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Experimental-f59e0b?style=flat-square)](#limitations--roadmap)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-d6b16a?style=flat-square)](https://github.com/FahriAdison/MaaSilverPalace-Android/releases)
 
 **English** | [Bahasa Indonesia](README.id.md)
 
-[Features](#features) · [Account Safety](#account-safety-guardrails) · [Benchmark](#benchmark--tested-environment) · [Quick Start](#quick-start) · [CLI Reference](#cli-reference) · [Project Structure](#project-structure) · [Acknowledgements](#acknowledgements)
+[Website & Docs](https://fahriadison.github.io/MaaSilverPalace-Android/) · [Releases](https://github.com/FahriAdison/MaaSilverPalace-Android/releases) · [Features](#features) · [Account Safety](#account-safety-guardrails) · [Quick Start](#quick-start) · [CLI Reference](#cli-reference) · [Project Structure](#project-structure)
 
 </div>
 

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaaSilverPalace-Android — Non-Root Silver Palace Automation for Android</title>
+  <meta name="description" content="Open-source, non-root Silver Palace Android daily automation powered by MaaFramework 6.0, ppocr_v5, OpenCV, and Maatouch for Termux and Linux CLI. Zero-spend guardrails, auto-claim Eksplorasi Kota &amp; Partner, Coffeehouse solver, and Ajang Uji farming.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://fahriadison.github.io/MaaSilverPalace-Android/">
+  <link rel="icon" type="image/png" href="icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MaaSilverPalace-Android — Non-Root Silver Palace Automation for Android">
+  <meta property="og:description" content="Zero-spend daily automation for Silver Palace Android (1280×720) built with MaaFramework 6.0, OpenCV, ppocr_v5, and Termux/ADB CLI.">
+  <meta property="og:url" content="https://fahriadison.github.io/MaaSilverPalace-Android/">
+  <meta property="og:image" content="https://fahriadison.github.io/MaaSilverPalace-Android/icon.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="MaaSilverPalace-Android">
+  <meta name="twitter:description" content="Non-root Silver Palace Android daily automation powered by MaaFramework 6.0, OpenCV, and ppocr_v5.">
+  <meta name="twitter:image" content="https://fahriadison.github.io/MaaSilverPalace-Android/icon.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MaaSilverPalace-Android",
+    "operatingSystem": "Android 12 (non-root via ADB / Termux)",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "1.0.0",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "url": "https://fahriadison.github.io/MaaSilverPalace-Android/",
+    "downloadUrl": "https://github.com/FahriAdison/MaaSilverPalace-Android/releases/tag/v1.0.0",
+    "codeRepository": "https://github.com/FahriAdison/MaaSilverPalace-Android",
+    "image": "https://fahriadison.github.io/MaaSilverPalace-Android/icon.png",
+    "description": "Non-root Android daily automation assistant for Silver Palace powered by MaaFramework 6.0, ppocr_v5, OpenCV, and Maatouch.",
+    "author": {
+      "@type": "Person",
+      "name": "FahriAdison",
+      "url": "https://github.com/FahriAdison"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0f131b;
+      --surface: #171d29;
+      --line: #273042;
+      --ink: #eef0f4;
+      --muted: #9aa5b8;
+      --brass: #d6b16a;
+      --brass-ink: #11151d;
+      --safe: #6fb39a;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    header.site-nav {
+      border-bottom: 1px solid var(--line);
+      padding: 16px 0;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: block;
+    }
+
+    nav.links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    nav.links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+
+    nav.links a:hover,
+    nav.links a:focus-visible {
+      color: var(--brass);
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 2px;
+    }
+
+    .hero {
+      padding: 58px 0 46px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 30px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-icon {
+      width: 112px;
+      height: 112px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 6px;
+      display: block;
+    }
+
+    h1, h2, h3 {
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, Cambria, "Times New Roman", serif;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      line-height: 1.15;
+    }
+
+    .lead {
+      margin: 14px 0 24px;
+      color: var(--muted);
+      max-width: 64ch;
+      font-size: 1.03rem;
+    }
+
+    .lead strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .btn-primary {
+      background: var(--brass);
+      color: var(--brass-ink);
+      border-color: var(--brass);
+    }
+
+    .btn:hover {
+      border-color: var(--brass);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .meta-strip {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .meta-strip strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    section {
+      padding: 46px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    h2 {
+      font-size: 1.55rem;
+      margin-bottom: 10px;
+    }
+
+    .section-note {
+      margin: 0 0 22px;
+      color: var(--muted);
+      max-width: 70ch;
+    }
+
+    .ledger {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .ledger tr {
+      border-top: 1px solid var(--line);
+    }
+
+    .ledger tr:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ledger th,
+    .ledger td {
+      padding: 15px 10px 15px 0;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .ledger th {
+      width: 240px;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 0.98rem;
+    }
+
+    .ledger td {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .status {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--safe);
+      vertical-align: middle;
+    }
+
+    .status-opt {
+      color: var(--brass);
+    }
+
+    .safety-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--brass);
+      padding: 18px 20px;
+      border-radius: 6px;
+      color: var(--muted);
+      max-width: 76ch;
+    }
+
+    .safety-box strong {
+      color: var(--ink);
+    }
+
+    .safety-box ul {
+      margin: 10px 0 0;
+      padding-left: 20px;
+    }
+
+    .safety-box li {
+      margin: 5px 0;
+    }
+
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #141a24;
+      border: 1px solid var(--line);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      background: transparent;
+      color: var(--brass);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      background: #0b0e15;
+      border: 1px solid var(--line);
+      border-radius: 0 0 8px 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #dbe3f0;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 42px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+      margin-right: 16px;
+    }
+
+    footer a:hover {
+      color: var(--brass);
+    }
+
+    @media (max-width: 680px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 36px 0 32px;
+      }
+
+      .hero-icon {
+        width: 84px;
+        height: 84px;
+      }
+
+      .ledger, .ledger tbody, .ledger tr, .ledger th, .ledger td {
+        display: block;
+        width: 100%;
+      }
+
+      .ledger th {
+        padding-bottom: 4px;
+      }
+
+      .ledger td {
+        padding-top: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="https://github.com/FahriAdison/MaaSilverPalace-Android">
+        <img src="icon.png" alt="MaaSilverPalace-Android logo">
+        <span>MaaSilverPalace-Android</span>
+      </a>
+      <nav class="links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#safety">Safety</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="https://github.com/FahriAdison/MaaSilverPalace-Android/blob/main/README.id.md">Bahasa Indonesia</a>
+        <a href="https://github.com/FahriAdison/MaaSilverPalace-Android/releases">Releases</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <img class="hero-icon" src="icon.png" width="112" height="112" alt="MaaSilverPalace-Android icon">
+      <div>
+        <h1>MaaSilverPalace-Android</h1>
+        <p class="lead">
+          Non-root <strong>Silver Palace Android</strong> daily automation assistant powered by
+          <strong>MaaFramework 6.0</strong>, <code>ppocr_v5</code>, OpenCV, and <code>Maatouch</code>.
+          Runs straight from <strong>Termux</strong> or Linux CLI over ADB at <code>1280×720</code> landscape without APK patching or memory hooks.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/FahriAdison/MaaSilverPalace-Android">View on GitHub</a>
+          <a class="btn" href="https://github.com/FahriAdison/MaaSilverPalace-Android/releases/tag/v1.0.0">Release v1.0.0</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="meta-strip">
+      <span><strong>Engine:</strong> MaaFramework 6.0.0</span>
+      <span><strong>Capture:</strong> MinicapStream (29.1 ms avg)</span>
+      <span><strong>Input:</strong> Maatouch (non-root)</span>
+      <span><strong>Pipelines:</strong> 17 JSON files · 147 nodes</span>
+      <span><strong>License:</strong> GPL-3.0</span>
+    </div>
+
+    <section id="features">
+      <h2>Verified modules</h2>
+      <p class="section-note">
+        Every task in the default <code>--task all</code> suite is strictly zero-spend. Resource-spending modules remain opt-in and guarded by explicit CLI flags.
+      </p>
+      <table class="ledger">
+        <tbody>
+          <tr>
+            <th>Zero-spend daily suite <span class="status">10/10 verified</span></th>
+            <td>
+              <code>startup</code> (cold/warm + <code>Kode Error: 66</code> reconnect), <code>mail</code> &amp; whitelisted <em>Peristiwa Kota</em>,
+              <code>roam</code> (O(1) HUD fast-nav to <em>Jelajah Kota</em> + milestones 20–100), <code>estate</code>, <code>pass</code>,
+              <code>achievements</code>, <code>newspaper</code> (+20,000 Ounce free), read-only <code>freetime</code> &amp; <code>farming</code>, plus universal Recovery v2.
+            </td>
+          </tr>
+          <tr>
+            <th>Auto-claim Eksplorasi Kota &amp; Partner <span class="status">Live passed</span></th>
+            <td>
+              Scans all three districts in <em>Eksplorasi Kota</em> with Sobel-edge gift-badge matching (immune to bright sky backgrounds) and claims glowing 20/40/60/80% milestones.
+              <code>--task partner</code> detects right-rail red-dot avatars and claims free <em>Imbalan</em> affinity rewards while hard-blocking <em>Kado</em>.
+            </td>
+          </tr>
+          <tr>
+            <th>Ajang Uji auto-farm <span class="status status-opt">Opt-in</span></th>
+            <td>
+              <code>--task farm</code> runs <em>Combat Training</em> and <em>Motive Analysis</em> using normal Vitality only (×2=60 / ×1=30 beacons), auto-dropping tier on failure and auto-cancelling Parry-assist dialogs. Live verified spending 240/240 → 1/240 Vitality.
+            </td>
+          </tr>
+          <tr>
+            <th>Coffeehouse auto-highest <span class="status status-opt">Opt-in</span></th>
+            <td>
+              <code>--task coffee --coffee-stage auto</code> plays the 2D <em>Kedai Kopi</em> mini-game with zero-OCR OpenCV self-template matching and a three-layer refill-cancel guard. Supports <code>--coffee-skip-reward</code> to preserve Free Time.
+            </td>
+          </tr>
+          <tr>
+            <th>Progress, Bounty, Gambit &amp; Audit reports <span class="status status-opt">Read-only</span></th>
+            <td>
+              <code>--task progress</code> tracks <em>Rencana Bertahap</em>, <em>Hilbert's Hotel</em> unlock quests, and <em>Brainstorm</em> timers.
+              <code>--task bounty</code> checks contract status, <code>--task gambit</code> inspects <em>Scarlet Gambit</em> with a pure-Python poker hand evaluator, and <code>--task audit</code> checks <em>Pola Tempur</em> (100-Crystal checklist) and <em>Talent</em> red dots.
+            </td>
+          </tr>
+          <tr>
+            <th>Agent DevKit <span class="status">Offline / CI ready</span></th>
+            <td>
+              Includes <code>AGENTS.md</code>, <code>GLOSSARY.md</code> (ID / EN / CN), <code>.agents/skills/pipeline-guide/SKILL.md</code>, read-only <code>tools/inspect_screen.py</code>, <code>tools/burst_capture.py</code> frame-diff analyzer, and the one-command <code>scripts/verify_repo.py</code> gatekeeper.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="safety">
+      <h2>Account safety and privacy guardrails</h2>
+      <div class="safety-box">
+        <p style="margin: 0;"><strong>External ADB + CV/OCR only.</strong> This tool never patches APKs, injects code, or reads process memory. Use at your own risk in accordance with the game's Terms of Service.</p>
+        <ul>
+          <li>Hard-blocked redlines: <em>Revelation</em> (including Overworld HUD zone <code>x=878..956</code>), <em>Toko</em>, <em>Argent Docks</em>, <em>Pertukaran Barang Unik</em>, <em>Transaksi Rahasia</em>, <em>Kado</em>, <em>Uraikan</em>, <em>Pembelian Level</em>, <em>Beacon of Truth</em>, gacha event tabs, and mail deletion.</li>
+          <li>Three-layer refill-cancel guard prevents tapping <code>+</code> refill traps for Vitality or Free Time (<em>Tambahkan Waktu Luang</em>).</li>
+          <li>Saved debug and error screenshots automatically redact the bottom-left UID region (<code>x=0..260, y=680..720</code>) without altering raw OCR frames.</li>
+          <li>Default Android keyboard is automatically preserved as Gboard after every session.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quick start</h2>
+      <p class="section-note">
+        Requires Python 3.12, <code>maafw==6.0.0</code>, <code>opencv-python</code>, <code>numpy</code>, local <code>ppocr_v5</code> models, and an ADB-connected <code>1280×720</code> landscape Android device.
+      </p>
+      <div class="code-head">
+        <span>Termux / Linux CLI</span>
+        <button class="copy-btn" type="button" id="copy-cli">Copy</button>
+      </div>
+      <pre id="cli-block"><code>git clone https://github.com/FahriAdison/MaaSilverPalace-Android.git
+cd MaaSilverPalace-Android
+pip install -r requirements.txt
+cp config.example.json config.json
+
+# Dry-run safety check (zero game actions)
+python runner.py --task all --dry-run
+
+# Zero-spend daily suite
+python runner.py --task all
+
+# Optional modules
+python runner.py --task partner
+python runner.py --task progress
+python runner.py --task coffee --coffee-stage auto --max-coffee-runs 1
+python runner.py --task farm --farm-stage both --farm-vitality 180 --farm-tier auto
+
+# Offline gatekeeper (py_compile, JSON/ROI, unit tests, privacy scan)
+python3 scripts/verify_repo.py</code></pre>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div>
+      <a href="https://github.com/FahriAdison/MaaSilverPalace-Android">GitHub Repository</a>
+      <a href="https://github.com/FahriAdison/MaaSilverPalace-Android/releases">Releases</a>
+      <a href="https://github.com/FahriAdison/MaaSilverPalace-Android/blob/main/README.md">README (EN)</a>
+      <a href="https://github.com/FahriAdison/MaaSilverPalace-Android/blob/main/README.id.md">README (ID)</a>
+      <a href="https://github.com/FahriAdison/MaaSilverPalace-Android/blob/main/LICENSE">GPL-3.0</a>
+    </div>
+    <span>Experimental open-source project by FahriAdison</span>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("copy-cli");
+      var block = document.getElementById("cli-block");
+      if (!btn || !block || !navigator.clipboard) return;
+      btn.addEventListener("click", function () {
+        navigator.clipboard.writeText(block.innerText).then(function () {
+          var prev = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(function () { btn.textContent = prev; }, 1400);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
