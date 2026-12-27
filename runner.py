@@ -34,7 +34,7 @@ TASK_REGISTRY: dict[str, tuple[str, float, str]] = {
     "freetime": ("SP_ReadFreeTime", 75.0, "Baca Waktu Luang (X/300) read-only di Kabar Kota"),
     "farming": ("SP_DailyFarmingCheck", 75.0, "Cek Vitality/Stamina read-only di Agenda -> Ajang Uji"),
     "coffee": ("SP_AutoCoffeehouse", 240.0, "Auto Kedai Kopi 2D opt-in (hemat/guard Waktu Luang)"),
-    "farm": ("SP_FarmAjangUji", 600.0, "Auto-farm Ajang Uji opt-in (Combat Training / Motive Analysis)"),
+    "farm": ("SP_FarmAjangUji", 900.0, "Auto-farm Ajang Uji opt-in (Combat Training / Motive Analysis)"),
 }
 
 TASK_GROUPS: dict[str, list[str]] = {

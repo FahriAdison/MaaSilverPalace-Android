@@ -16,9 +16,24 @@ import cv2
 import numpy as np
 from maa.custom_action import CustomAction
 
-from .device import DeviceTarget
+from .device import LOCAL_RESOURCE_DIR, DeviceTarget
 from .logger import RunLogger
 from .safety import is_redline_text
+
+ATTACK_TEMPLATE_PATH = LOCAL_RESOURCE_DIR / "image" / "hud_attack_core.png"
+_ATTACK_TMPL: Optional[np.ndarray] = None
+
+
+def _is_in_world(img: np.ndarray) -> bool:
+    """Quest-agnostic Overworld check using hud_attack_core.png (NCC ~1.0 vs <=0.23 non-world)."""
+    global _ATTACK_TMPL
+    if _ATTACK_TMPL is None and ATTACK_TEMPLATE_PATH.is_file():
+        _ATTACK_TMPL = cv2.imread(str(ATTACK_TEMPLATE_PATH), cv2.IMREAD_COLOR)
+    if _ATTACK_TMPL is None or img is None or img.shape[0] < 600 or img.shape[1] < 1080:
+        return False
+    roi = img[490:590, 960:1070]
+    res = cv2.matchTemplate(roi, _ATTACK_TMPL, cv2.TM_CCOEFF_NORMED)
+    return float(res.max()) >= 0.72
 
 # Calibrated Android 1280x720 coordinates
 MENU_OPEN_BTN = (1190, 44)
@@ -236,6 +251,8 @@ class FarmAjangUjiAction(CustomAction):
             if img is None:
                 time.sleep(0.5)
                 continue
+            if _is_in_world(img):
+                return
             items = _ocr_items(context, img)
             joined = " ".join(x[2] for x in items).lower()
             if "ajang uji berhasil" in joined or ("coba lagi" in joined and "keluar" in joined):
@@ -265,12 +282,22 @@ class FarmAjangUjiAction(CustomAction):
                 self._tap(ctrl, *CLOSE_STAR_BTN)
                 time.sleep(1.5)
                 continue
-            if any(k in joined for k in ("penyelidikan mendalam", "kembali ke detective", "kalahkan")):
+            if "kalahkan" in joined:
                 return
             self._tap(ctrl, *HOME_ICON_BTN)
             time.sleep(1.5)
 
+    def _is_on_persiapan_harian(self, context: Any, img: np.ndarray) -> bool:
+        hdr = " ".join(x[2] for x in _ocr_items(context, img, [90, 30, 160, 50])).lower()
+        if "ajang uji" not in hdr and "trials" not in hdr:
+            return False
+        cards = " ".join(x[2] for x in _ocr_items(context, img, [380, 155, 620, 75])).lower()
+        return "combat training" in cards or "motive analysis" in cards
+
     def _open_persiapan_harian(self, context: Any, ctrl: Any) -> int:
+        img_now = self._grab(ctrl)
+        if img_now is not None and self._is_on_persiapan_harian(context, img_now):
+            return parse_vitality([x[2] for x in _ocr_items(context, img_now, DAILY_TRIAL_VITALITY_ROI)])
         for _ in range(3):
             self._return_overworld(context, ctrl)
             self._tap(ctrl, *MENU_OPEN_BTN)
@@ -298,6 +325,8 @@ class FarmAjangUjiAction(CustomAction):
 
     def _fast_travel_stage(self, context: Any, ctrl: Any, stage_name: str) -> int:
         vit = self._open_persiapan_harian(context, ctrl)
+        if vit < 0:
+            return -1
         go_xy = STAGE_CARD_GO_BTN[stage_name]
         self._tap(ctrl, *go_xy)
         time.sleep(2.2)
@@ -425,7 +454,7 @@ class FarmAjangUjiAction(CustomAction):
                     time.sleep(0.8)
                     miss = 0
                     continue
-                if "penyelidikan mendalam" in joined or "kembali ke detective" in joined:
+                if _is_in_world(img):
                     self.logger.match(f"{stage_name} #{chosen} selesai dalam {time.monotonic() - t0:.1f}s")
                     return True, chosen
                 if "gagal" in joined or "tantang ulang" in joined:
