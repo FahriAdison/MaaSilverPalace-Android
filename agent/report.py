@@ -82,6 +82,8 @@ def format_run_summary(
             lines.append(f"    - Auto-Farm    : {metrics['farm_summary']}")
         if "bounty_status" in metrics:
             lines.append(f"    - Bounty       : {metrics['bounty_status']}")
+        if "gambit_summary" in metrics:
+            lines.append(f"    - Gambit       : {metrics['gambit_summary']}")
     return "\n".join(lines)
 
 

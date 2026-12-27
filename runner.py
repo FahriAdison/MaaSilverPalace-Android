@@ -17,6 +17,7 @@ from agent.device import (
     launch_game,
 )
 from agent.farming import FarmConfig
+from agent.gambit import GambitConfig
 from agent.logger import RunLogger
 from agent.report import format_run_summary, write_json_report
 from agent.safety import GAME_ACTIVITY, GAME_PACKAGE
@@ -35,6 +36,7 @@ TASK_REGISTRY: dict[str, tuple[str, float, str]] = {
     "farming": ("SP_DailyFarmingCheck", 75.0, "Cek Vitality/Stamina read-only di Agenda -> Ajang Uji"),
     "coffee": ("SP_AutoCoffeehouse", 240.0, "Auto Kedai Kopi 2D opt-in (hemat/guard Waktu Luang)"),
     "bounty": ("SP_BountyCheck", 75.0, "Cek status Riwayat Bounty opt-in (read-only, nol belanja)"),
+    "gambit": ("SP_GambitAdvisor", 140.0, "Scarlet Gambit opt-in advisor (read-only, nol belanja)"),
     "farm": ("SP_FarmAjangUji", 900.0, "Auto-farm Ajang Uji opt-in (Combat Training / Motive Analysis)"),
 }
 
@@ -152,6 +154,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="Tingkat kesulitan --task farm (auto=turun 1 tier jika gagal)",
     )
     parser.add_argument(
+        "--gambit-mode",
+        choices=("advisor",),
+        default="advisor",
+        help="Mode --task gambit (default: advisor read-only)",
+    )
+    parser.add_argument(
         "--log-file",
         type=Path,
         default=None,
@@ -229,6 +237,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         target_vitality=max(0, cfg.farm_vitality if args.farm_vitality is None else args.farm_vitality),
         tier=cfg.farm_tier if args.farm_tier is None else args.farm_tier,
     )
+    gambit_cfg = GambitConfig(mode=args.gambit_mode)
     _, tasker, sink = build_tasker(
         ctrl,
         logger,
@@ -236,6 +245,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         device_target=target,
         coffee_config=coffee_cfg,
         farm_config=farm_cfg,
+        gambit_config=gambit_cfg,
         mask_uid=mask_uid,
     )
 

@@ -1,0 +1,175 @@
+{
+  "SP_GambitAdvisor": {
+    "doc": "Opt-in Scarlet Gambit (Red Vine Duel) read-only advisor: Kabar Kota -> Aktivitas Hiburan -> Pindah Cepat -> Lobby -> baca progres & Waktu Luang -> pulang aman (nol belanja / nol Transaksi Rahasia)",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Gambit_EnterStep"
+    ]
+  },
+  "SP_Gambit_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 90000,
+    "next": [
+      "SP_Gambit_LobbyReady",
+      "[JumpBack]SP_Tutorial_NextOrConfirm",
+      "[JumpBack]SP_Gambit_StageBack",
+      "[JumpBack]SP_Gambit_WalkAndInteract",
+      "[JumpBack]SP_Gambit_FastTravel",
+      "[JumpBack]SP_Gambit_ClickCard",
+      "[JumpBack]SP_Coffee_OpenEntertainment",
+      "[JumpBack]SP_FreeTime_ClickTile",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Refill_Cancel",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Gambit_ClickCard": {
+    "doc": "Di Aktivitas Hiburan, label 'Scarlet Gambit' ada di [626,558,126,19] -> klik kartu di atasnya (688, 400)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)scarlet\\s*gambit|red\\s*vine",
+        "roi": [560, 500, 260, 110]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [676, 390, 24, 24] } },
+    "post_delay": 2200,
+    "max_hit": 2
+  },
+  "SP_Gambit_FastTravel": {
+    "doc": "Di pin Peta Dunia Scarlet Gambit, ketuk tombol 'Pindah Cepat'",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "pin_hdr",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)scarlet\\s*gambit",
+                "roi": [760, 10, 280, 60]
+              }
+            }
+          },
+          {
+            "sub_name": "fast_travel",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)pindah\\s*cepat|fast\\s*travel",
+                "roi": [880, 625, 220, 65]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [982, 654, 26, 20] } },
+    "post_delay": 11000,
+    "max_hit": 2
+  },
+  "SP_Gambit_WalkAndInteract": {
+    "doc": "Di Overworld dekat meja Scarlet Gambit, jalan maju lalu ketuk prompt interaksi",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "in_world",
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": "hud_attack_core.png",
+                "roi": [960, 490, 110, 100],
+                "threshold": 0.72
+              }
+            }
+          },
+          {
+            "sub_name": "gambit_label",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)scarlet\\s*gambit",
+                "roi": [420, 80, 460, 340]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "SP_GambitWalkToTable",
+        "custom_action_param": {}
+      }
+    },
+    "post_delay": 1200,
+    "max_hit": 3
+  },
+  "SP_Gambit_LobbyReady": {
+    "doc": "Terverifikasi di Lobby Scarlet Gambit (header 'Scarlet Gambit' + tombol 'Tantangan')",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "hdr",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)scarlet\\s*gambit",
+                "roi": [90, 15, 220, 55]
+              }
+            }
+          },
+          {
+            "sub_name": "challenge_btn",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": "(?i)tantangan|challenge",
+                "roi": [950, 595, 240, 70]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "SP_GambitAdvisorRun",
+        "custom_action_param": {}
+      }
+    },
+    "post_delay": 1200,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ],
+    "on_error": [
+      "SP_ReturnToHome"
+    ]
+  },
+  "SP_Gambit_StageBack": {
+    "doc": "Jika berada di sub-layar 'Pilih Stage' Scarlet Gambit, klik panah kembali kanan atas (1184, 39) menuju Lobby",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)pilih\\s*stage|mulai\\s*kontestasi",
+        "roi": [85, 30, 1140, 660]
+      }
+    },
+    "action": { "type": "Click", "param": { "target": [1174, 32, 20, 16] } },
+    "post_delay": 1600,
+    "max_hit": 2
+  }
+}
