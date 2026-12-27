@@ -214,4 +214,78 @@ Seluruh temuan di bawah dipetakan secara **100% read-only** (screenshot bermaske
 - **Rekomendasi fitur unik berikutnya (prioritas tinggi)**:
   1. **Selesai (`--task explore`) — Auto-Claim Hadiah `Eksplorasi Kota`** (`Morgue Street`, `Four Crowns Street`, `Dayfair Way` dengan deteksi badge `Sobel + TM_CCOEFF_NORMED` & 3-state milestone `ready`/`claimed`/`locked`).
   2. **Tracker Progres `Komisi -> Pengembangan Bisnis` (`Hilbert's Hotel` unlock gate)** & **Tracker Timer `Brainstorm` (`Eksperimen Pikiran`)**.
-  3. **Audit Milestone `Memory Vault` (`Koleksi Pustaka 0/57`, `Kabar dari Penjuru Kota 1/9`)** dan **`Pelatihan Khusus` (`Pola Tempur`)**.
+  3. **Audit Milestone `Memory Vault` (`Koleksi Pustaka 0/57`, `Kabar dari Penjuru Kota 1/9`)** dan **`Pelatihan Khusus` (`Pola Tempur`)**. *(Selesai dipetakan di §7 Deep Exploration v2!)*
+
+---
+
+## 7. Deep Exploration v2 (100% Read-Only — DevKit `inspect_screen.py` & `burst_capture.py`)
+
+Dipetakan menggunakan Agent DevKit (`MinicapStream` + `ppocr_v5`, seluruh screenshot bermasker UID di `scratch/explore_v2/`, di-gitignore). **Zero-spend 100%**: tab `Pengaturan -> Akun`, `Toko`, `Revelation`, `Argent Docks`, `Power/Logout`, dan tombol `Gabungkan`/`Uraikan` sengaja tidak disentuh.
+
+### 7.1 Overworld HUD & Pintasan Cepat (`1280×720`)
+| Elemen HUD | Koordinat (`1280×720`) | Fungsi / Tujuan | Status Keamanan |
+| :--- | :---: | :--- | :---: |
+| **`<` Chevron (Expand)** | `(765, 44)` | Membuka 3 ikon pintasan tambahan di bar atas: **`Rencana Bertahap`** (`~625,44`), **`Truthfinder's Warrant`** (`~700,44`), **`Peristiwa Kota`** (`~770,44`). | **Aman** |
+| **Agenda** (kompas) | `(845, 44)` | Pintasan langsung ke `Agenda` (red-dot bila ada klaim). | **Aman** |
+| **`Revelation`** (bintang kuning) | `(920, 44)` | **Sama persis dengan ikon `Revelation` di Menu P1!** | **REDLINE** |
+| **`Rekan`** (2 berlian) | `(995, 44)` | Pintasan langsung ke layar `Rekan` (tim/squad). | **Aman** |
+| **`Tas`** (tas/amplop) | `(1065, 44)` | Pintasan langsung ke `Tas` (inventory). | **Aman** |
+| **`Karakter`** (siluet topi) | `(1125, 44)` | Pintasan langsung ke `Identitas Karakter`. | **Aman** |
+| **`Menu`** (bintang lingkaran) | `(1190, 44)` | Main Menu P1 (verifikasi anchor paling stabil vs HUD dinamis). | **Aman** |
+| **Buku (kanan atas minimap)** | `(272, 42)` | Pintasan `Ensiklopedia Tutorial`. | **Read-Only** |
+| **Daftar Komisi (kiri minimap)** | `(91, 145)` | Pintasan `Komisi -> Semua Komisi`. | **Read-Only** |
+| **Emblem jam (kanan bawah minimap)** & **`Buka pengaturan waktu`** | `(273, 166)` / `(195, 275)` | Membuka layar **`Waktu`** (roda pengaturan jam in-game `Larut Malam` / `Subuh`, tombol `Konfirmasi`, `Home` + `Close X`). | **Read-Only** |
+
+### 7.2 Main Menu P1/P2, Modal, & Sistem (Cakupan Baru)
+| Layar / Sub-Menu | Rute & Koordinat (`1280×720`) | Struktur & Temuan OCR Bahasa Indonesia | Exit / Quirk UI | Keamanan |
+| :--- | :--- | :--- | :--- | :---: |
+| **Cek Menu Halaman 3** | `P2 -> (1241, 342)` | **Tidak ada Halaman 3** — Menu utama hanya punya **2 halaman (P1 & P2)**. | Arrow kiri `(39, 342)` | **Aman** |
+| **`Level Krisis (i)`** | `P1 -> (838, 102)` | Modal **`Reputasi dan Level Krisis`**: sumber Reputasi (`Jelajah Kota`, `Ajang Uji` / `Stabiliser`, `Kasus Besar`, teka-teki/peti). | Modal tengah (tutup area kosong `(640,620)`) | **Read-Only** |
+| **`Kartu Nama S.T.A.T.S.` (Profil)** | `P1 -> Avatar (225, 118)` | Membuka `Aliansi Detektif -> Kartu Nama S.T.A.T.S.` (3 tab kiri: Kartu Nama, Daftar Teman, Pengajuan). | `Home` + `Close X` | **Read-Only** |
+| **`Pengumuman`** | `P1 -> (1078, 189)` | 2 tab: `Pengumuman Event` & `Pengumuman Game` (catatan banner/maintenance, badge `Baru`). | **Tanpa `Home`!** Modal tengah: **`Close X` di `(1015, 178)`** *(bukan `(1184, 39)`!)* | **Read-Only** |
+| **`Tas` (Inventory)** | `P1 -> (305, 392)` | Default tab **`Motive`** (`Jumlah Motive 91/2000`, filter `Kualitas`, **`Amplifikasi`** kanan bawah, **`Uraikan`** bawah tengah). Rail kiri berada di **`x≈98`** *(bukan `x=68`!)*. | `Home` + `Close X`; **`Uraikan` = salvage!** | **Read-Only (`Uraikan` REDLINE)** |
+| **`Karakter` (`Identitas Karakter`)** | `P1 -> (398, 290)` | Loading 3D `~5s`. Menampilkan `Lihat Method`, `Potential Break`, `Partner`, 5 tombol kiri & avatar kanan. | `Home` dimmed/kontras rendah saat animasi | **Read-Only** |
+| **`Rekan` (Squad)** | `P1 -> (488, 290)` | 5 preset (`01..05`), `Atur Reaktor`, `Formasi Cepat`, `Digunakan`. | **Tanpa `Home`!** Hanya `Close X (1184, 39)` | **Read-Only** |
+| **`Partner` (Affinity Hub)** | `P1 -> (785, 392)` | **Loading berat `~7s`!** Header `Profil`: **`Level Keakraban`** (contoh `5`, `242/1500`), **`Kado`** `(705, 110)`, **`Pertemuan`**, **`Memoir`** (`Baru`), **`Keliling Silvernia`** (`Baru`), `Panggil Karakter`, `Undang Berkunjung`. **Banyak red-dot** di daftar avatar kanan (`x≈1210`) & 3 tab kiri! | `Home` + `Close X` | **Read-Only (Kandidat Tinggi!)** |
+| **`Talent`** | `P1 -> (878, 392)` | Roda 6 talent: `Equestrian Skill` (`12`, red-dot), `Lockpicking`, `Stealth`, `Tactical Assault`, `Insight`, `Revealer Light`; bawah: `Amati`, `Silver-Kinesis`. | `Home` + `Close X` | **Read-Only** |
+| **`Rencana Bertahap`** | `P1 -> (488, 378)` | **`Fase 1` (`5/7`)**, tombol panah `< / >` antar-fase. Hadiah selesai fase: **`1,600 EXP + 100 Crystal + 20,000 Ounce + 1` item**. Terdapat kartu tugas berhadiah `Motive`/karakter ungu. | `Home` + `Close X` | **Read-Only (Klaim Aman bila selesai)** |
+| **`Memory Vault` sub-portal** | `P2 -> (968, 290)` | **`Koleksi Pustaka` (`0/57`)** & **`Kabar dari Penjuru Kota` (`1/9`: `Morgue Street 1/4`, `Four Crowns Street 0/5`)** — murni arsip lore, **tidak ada tombol klaim Crystal** di layar saat ini. | **Panah kembali `< (1184, 39)`** *(bukan `ui_close_star.png`!)* + `Home` | **Read-Only** |
+| **`Gabungkan` (3 tab lengkap)** | `P2 -> (125, 290)` | Tab 1 (`y=118`): **`Gabungkan Material`**; Tab 2 (`y=210`): **`Konversi Material`** (`Rectified High-Temp Concentrate`, `12/1`); Tab 3 (`y=300`): **`Gabungkan Konsumsi`** (`Package Locator` — `Belum terbuka.`). | `Home` + `Close X`; **konsumsi material/Ounce** | **Read-Only / Manual** |
+| **`Ganti Mount (i)`** | `P2 -> (488, 290) -> (1055, 39)` | Info kosmetik saja: pergantian tampilan Mount tidak memengaruhi stat & `Equestrian Skill`. | Modal tengah | **Read-Only** |
+| **`Komisi` (6 tab rail kiri)** | `P1 -> (398, 392)` | Rail kiri `x=76`: `Semua Komisi` (`y=105`), **`Ujian Lanjutan`** (`y=195`), **`Kasus Besar`** (`y=275`), **`Investigasi Khusus`** (`y=355`), tab `y=435`/`y=515` kosong. Unlock quest `Hilbert's Hotel` ada di `Pengembangan Bisnis` (`Semua Komisi`). | `Home` + `Close X` | **Read-Only** |
+| **`Pola Tempur -> Pelatihan Khusus`** | `Agenda -> Pola Tempur -> (160, 275)` | **5 tutorial karakter × `10 Crystal` = `50 Crystal`** (`Detektif (MC)`, `Firtho | Dokter`, `Alf | Pelayan`, `Grimm | Jurnalis`, `Lorin | Kepala Inspektur`) — total **`100 Crystal`** sekali jalan bersama `Pelatihan Dasar`! | `Home` + `Close X` | **Read-Only (Manual play)** |
+| **`Peta Dunia -> Tampilkan Lainnya`** | `P1 -> (1152, 290) -> (1208, 661)` | Drawer kanan: toggle **`Tampilkan Strandean Flowway`**. | **Quirk penting**: `Home` di belakang drawer terdeteksi NCC `0.94` tapi **nonaktif**! Wajib tutup drawer via **panah kembali `< (1184, 39)`** dulu. | **Read-Only** |
+| **`Pengaturan` (`6/7` tab; `Akun` di-skip)** | `P1 -> (1139, 189)` | `Grafik` (`Beban perangkat: Berlebih`, `Kustom`), `Suara`, `Kontrol` (sensitivitas sentuh & koreksi kamera), `Bahasa` (`Bahasa Indonesia` / suara `Inggris`), **`Pertempuran`** (`Mode Klasik`, `Bantuan Parry` & `Bantuan Serangan` terkunci `Nonaktif`), **`Lainnya`** (`Kunci Minimap: Kunci Sudut Pandang Pemain`, privasi/obrolan). | `Home` + `Close X` | **Read-Only (`Akun` di-skip demi privasi)** |
+
+### 7.3 Quirk UI Baru (Tambahan untuk `AGENTS.md` / `common.json`)
+- **Ikon Panah Kembali `<` `(1184, 39)` (bukan `ui_close_star.png`!)** dipakai di: `Koleksi Pustaka`, `Kabar dari Penjuru Kota`, drawer `Tampilkan Lainnya` (`Peta Dunia`), dan `Pilih Stage` (`Scarlet Gambit`).
+- **Modal `Pengumuman`** memakai `Close X` di tengah kanan **`(1015, 178)`** (bukan `(1184, 39)`), dan **`Rekan`** tidak punya ikon `Home`.
+- **Rail kiri `Tas`** berada di **`x≈98`** (bukan `x=68`).
+- **Drawer `Tampilkan Lainnya` (`Peta Dunia`)** tetap membiarkan `ui_home_icon.png` lolos template match (`0.94`) meski tertutup scrim gelap — selalu cek teks `Tampilkan Lainnya` sebelum klik `Home`.
+
+---
+
+## 8. Top 5 Kandidat Fitur Automasi Berikutnya
+
+Diurutkan berdasarkan: **(a)** nilai guna harian/mingguan, **(b)** keunggulan unik Android / belum ada di repo PC lain, dan **(c)** keamanan & keandalan CV/OCR:
+
+1. **Hardening Universal Recovery v2 (`Pengumuman` `(1015, 178)` + Drawer `Tampilkan Lainnya` + Panah Kembali `<` `(1184, 39)`)**
+   - *(a)* Tinggi — mencegah nyangkut di seluruh task `--task all` saat modal event/filter terbuka.
+   - *(b)* Spesifik Android `1280×720` (4 layar baru teridentifikasi tanpa `ui_close_star.png` / dengan `Home` ter-scrim).
+   - *(c)* **Sangat tinggi** — 100% zero-spend, murni navigasi `common.json`.
+2. **Audit & Claim `Partner` (`Level Keakraban`, `Memoir`, `Keliling Silvernia`) — Zero-Spend Checker + Klaim Aman**
+   - *(a)* Tinggi — red-dot aktif terlihat di hampir seluruh avatar karakter (sumber hadiah afinitas & cerita harian/berkala).
+   - *(b)* **Belum disentuh 5 repo PC referensi**.
+   - *(c)* Tinggi — layar 2D murni setelah loading `~7.5s` (dengan guard larangan klik `Kado` otomatis agar tidak menghabiskan item).
+3. **Tracker Progres `Rencana Bertahap` (`Fase 1..N`), `Komisi -> Pengembangan Bisnis` (`Hilbert's Hotel` unlock), & Timer `Eksperimen Pikiran` (`Brainstorm`)**
+   - *(a)* Tinggi — memberi laporan harian `5/7`, `100 Crystal` reward fase, sisa waktu siklus `Brainstorm` (`700 Crystal`), dan status unlock `Hilbert's Hotel` tanpa perlu membuka manual.
+   - *(b)* Ringan, 100% orisinal Android CLI JSON report (`scratch/reports/`).
+   - *(c)* **Sangat tinggi** — read-only murni, tanpa risiko salah klik item.
+4. **Overworld `O(1)` HUD Fast-Navigation + Guard `Mode Klasik` / `Kunci Minimap`**
+   - *(a)* Menengah–Tinggi — mempercepat eksekusi `--task all` (bisa langsung lompat ke `Agenda` / `Peristiwa Kota` / `Pass` via bar atas saat collapsed/expanded) dan memberi peringatan di `--task farm` bila `Mode Klasik` / `Kunci Minimap` belum ideal.
+   - *(b)* Khusus tata letak Android (tetap memakai hard-block `Revelation` `(920, 44)`!).
+   - *(c)* Tinggi — read-only check + template anchor ketat agar mustahil menyentuh `(920, 44)`.
+5. **Audit `Talent` (`Equestrian Skill` red-dot) & `Pola Tempur` (`100 Crystal` Checklist) + Opt-In Auto `Konversi Material` Preview**
+   - *(a)* Menengah — membantu pemain melihat `10` stage `Pola Tempur` (`Pelatihan Dasar` + `Pelatihan Khusus`) yang masih menyisakan `10 Crystal` dan mengingatkan saat poin `Equestrian Skill` menumpuk.
+   - *(b)* Unik dibanding 5 repo PC (fokus panduan progres akun Android non-root).
+   - *(c)* Tinggi untuk mode read-only checklist *(eksekusi crafting/upgrade tetap manual)*.

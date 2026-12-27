@@ -36,16 +36,24 @@ Referensi lintas-bahasa untuk memetakan nama menu, stage, mata uang, dan aktivit
 | `Kabar Kota` | City Trends | `城市风闻` / 城镇情报 | P1 `(132,392)` — menampilkan `Waktu Luang: X/300`. |
 | `Truthfinder's Warrant` | Detective Pass / Battle Pass | `侦探通行证` | P1 `(1060,290)` — `Riwayat` & `Jurnal`; hindari `Pembelian Level`. |
 | `Properti Kota` / `Properti` | City Estate | `城市房产` / 产业 | P1 `(968,392)` — klaim Ounce hanya jika `> 0`. |
-| `Komisi` | Commissions / Quest Log | `委托` / 任务 | P1 `(398,392)` — tab `Pengembangan Bisnis` menyimpan unlock quest. |
+| `Komisi` | Commissions / Quest Log | `委托` / 任务 | P1 `(398,392)` — tab rail kiri: `Semua Komisi`, `Ujian Lanjutan`, `Kasus Besar`, `Investigasi Khusus`; `Pengembangan Bisnis` menyimpan unlock `Hilbert's Hotel`. |
 | `Pengembangan Bisnis` | Business Development | `业务拓展` | Sub-grup `Komisi` (berisi quest pembuka `Hilbert's Hotel`). |
 | `Rencana Bertahap` | Stage Plan | `阶段计划` | P1 `(488,378)` — target progres `Fase 1`, dll. |
 | `Papan Investigasi` | Investigation Board | `调查板` | P1 `(1152,392)` — **Story Case Board**, bukan Bounty! |
 | `Peta` | World Map | `地图` | P1 `(1152,290)` — punya `Home` + `Close X` (pin tidak punya `Home`). |
 | `Karakter` / `Rekan` / `Partner` / `Talent` | Character / Companion / Partner / Talent | `角色` / `伙伴` / `天赋` | P1 — read-only. |
-| `Tas` | Inventory / Bag | `背包` | P1 `(305,392)`. |
-| `Pengaturan` | Settings | `设置` | P1 `(1139,189)` — 7 tab (`Grafik`, `Pertempuran`, dll.). |
+| `Tas` | Inventory / Bag | `背包` | P1 `(305,392)` — rail kiri di `x≈98`; default tab `Motive` (`91/2000`). |
+| `Uraikan` | Salvage / Dismantle | `分解` | Tombol bawah tengah `Tas` — **REDLINE** (hapus/lebur Motive). |
+| `Amplifikasi` | Amplify / Refine | `精炼` / 强化 | Tombol kanan bawah `Tas` (konsumsi duplikat Motive). |
+| `Rekan` | Squad / Team | `编队` | P1 `(488,290)` — preset `01..05`, `Atur Reaktor`, `Formasi Cepat`; **tanpa ikon `Home`**. |
+| `Partner` / `Level Keakraban` | Partner / Affinity Level | `伙伴` / 好感度 | P1 `(785,392)` — loading `~7s`; berisi `Kado`, `Pertemuan`, `Memoir`, `Keliling Silvernia`, `Panggil Karakter`, `Undang Berkunjung`. |
+| `Talent` | Talent / Skills | `天赋` | P1 `(878,392)` — `Equestrian Skill`, `Lockpicking`, `Stealth`, `Tactical Assault`, `Insight`, `Revealer Light`, `Amati`, `Silver-Kinesis`. |
+| `Waktu` | Time Settings (Clock) | `时间` | Widget jam Overworld (`Larut Malam`, `Subuh`, `Konfirmasi`). |
+| `Pengumuman` | Announcements | `公告` | Toolbar P1 `(1078,189)` — `Pengumuman Event`/`Game`; modal tengah `Close X (1015,178)`. |
+| `Kartu Nama S.T.A.T.S.` | Profile Namecard | `名片` | Avatar P1 `(225,118)` -> masuk ke `Aliansi Detektif`. |
+| `Pengaturan` | Settings | `设置` | P1 `(1139,189)` — 7 tab (`Grafik`, `Suara`, `Kontrol`, `Bahasa`, `Akun`, `Pertempuran`: `Mode Klasik` / `Bantuan Parry` / `Bantuan Serangan`, `Lainnya`: `Kunci Minimap`). |
 | `Mail` | Mail (Rewards) | `邮件` | Toolbar P1 `(1018,189)` — hindari `Bersihkan Mail` / `Hapus`. |
-| `Gabungkan` / `Gabungkan Material` | Synthesis / Crafting | `合成` *(PC)* | P2 `(125,290)` — konsumsi material & Ounce. |
+| `Gabungkan` / `Gabungkan Material` | Synthesis / Crafting | `合成` *(PC)* | P2 `(125,290)` — 3 tab: `Gabungkan Material`, `Konversi Material`, `Gabungkan Konsumsi` (`Package Locator`). |
 | `Riwayat Bounty` | Bounty Log | `悬赏缉录` *(PC)* | P2 `(211,290)` — `0 Vitality`; tombol `Pergi ke Papan Kontrak`. |
 | `Aliansi Detektif` | Detective Alliance (Friends) | `侦探联盟` *(PC)* | P2 `(305,290)` — read-only, jangan ubah teman/guild. |
 | `Eksplorasi Kota` | City Exploration | `城区探索` *(PC)* | P2 `(398,290)` — label 2 baris di OCR; auto-claim hadiah milestone gratis `20/40/60/80%` (`--task explore`). |
@@ -54,7 +62,7 @@ Referensi lintas-bahasa untuk memetakan nama menu, stage, mata uang, dan aktivit
 | `Ganti Mount` | Switch Mount | `坐骑` | P2 `(488,290)` — `Zephyr`, `Aileron`, `Nightstride`. |
 | `Sparrow Mail` | Sparrow Mail (Lore) | `雀鸟邮件` *(PC)* | P2 `(785,290)` — surat cerita; **tanpa ikon `Home`**. |
 | `Ensiklopedia Tutorial` | Tutorial Encyclopedia | `教程百科` *(PC)* | P2 `(878,290)` — panduan mekanik statis. |
-| `Memory Vault` | Memory Vault | `记忆库` | P2 `(968,290)` — label 2 baris di OCR (`Koleksi Pustaka`, `Kabar dari Penjuru Kota`, `Destined Epiphany`). |
+| `Memory Vault` | Memory Vault | `记忆库` | P2 `(968,290)` — label 2 baris OCR; `Koleksi Pustaka` (`0/57`) & `Kabar dari Penjuru Kota` (`1/9`) memakai **panah kembali `< (1184,39)`**, tanpa tombol klaim Crystal. |
 | `Pencapaian` | Achievements | `成就` *(PC)* | P2 `(1060,290)` — tombol `Ambil Semua` `[1060,652]`. |
 | `Berita` | News / Follow Rewards | `新闻` / 资讯 | P2 `(1152,290)` — hadiah sosmed sekali jalan. |
 | `Telusuri` | Daily Newspaper | `发报` *(PC)* | P2 `(125,392)` — gratis `+20,000 Ounce`/edisi; **tanpa ikon `Home`**. |
@@ -74,7 +82,7 @@ Referensi lintas-bahasa untuk memetakan nama menu, stage, mata uang, dan aktivit
 | `Penguasaan Method` | Method Mastery | `方法精通` / 圣遗物 | 6 stage (`Hero's Path`, `Guardian's Resilience`, dll.). |
 | `Tinjau Kasus` | Case Review (Weekly Boss) | `案件回顾` / 周本 | Biaya `60` Vitality (`The Eternal and the Ephemeral`). |
 | `Eksperimen Pikiran` | Mind Experiment / Mind Palace | `思维实验` | `Brainstorm` (terkunci `Hipotesis 10`) & `Ongoing Project` (`0 Vitality`). |
-| `Pola Tempur` | Combat Patterns / Tutorial | `战斗模式` / 演练 | `Pelatihan Dasar` (5× `10 Crystal`) & `Pelatihan Khusus` (Tutorial Karakter). |
+| `Pola Tempur` | Combat Patterns / Tutorial | `战斗模式` / 演练 | `Pelatihan Dasar` (5× `10 Crystal`) & `Pelatihan Khusus` (5× `10 Crystal` karakter: `Detektif`, `Firtho`, `Alf`, `Grimm`, `Lorin`). |
 | `Hilbert's Hotel` | Hilbert's Hotel | `希尔伯特旅馆` | Belum muncul di `Agenda`; quest pembukanya ada di `Komisi -> Pengembangan Bisnis`. |
 
 ---
@@ -107,4 +115,5 @@ Referensi lintas-bahasa untuk memetakan nama menu, stage, mata uang, dan aktivit
 | `Pembelian Level` / `Buka Beacon of Truth` | Purchase Level / Unlock Pass | `购买等级` / 解锁通行证 | Pembelian berbayar Battle Pass. |
 | `Beli Jon's Pizza` | Buy Jon's Pizza | 购买披萨 | Pembelian/investasi di `Properti Kota`. |
 | `Tambahkan Waktu Luang` | Refill Free Time | `补充空闲行程` | Modal refill trap (`Batal` wajib ditekan). |
+| `Tampilkan Lainnya` / `Strandean Flowway` | Map Filter / Underground Layer | `显示更多` | Drawer filter `Peta Dunia` `(1208,661)` — tutup via `< (1184,39)` (ikon `Home` ter-scrim nonaktif). |
 | `Bersihkan Mail` / `Hapus` | Clear Mail / Delete | `清空邮件` / `删除` | Aksi destruktif permanen. |
