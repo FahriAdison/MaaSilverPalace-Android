@@ -19,6 +19,7 @@ from maa.event_sink import NotificationType
 from maa.resource import Resource
 from maa.tasker import Tasker
 
+from .bounty import BountyStatusReadReco
 from .coffeehouse import CoffeeConfig, CoffeeSessionLoopAction, CoffeeWalkToCounterAction
 from .device import LOCAL_RESOURCE_DIR, PROJECT_ROOT, DeviceTarget, ensure_ocr_symlink
 from .farming import FarmAjangUjiAction, FarmConfig
@@ -406,6 +407,7 @@ def build_tasker(
     res.register_custom_recognition("SP_AchievementsClaimActive", AchievementsClaimActiveReco(logger))
     res.register_custom_recognition("SP_FreeTimeRead", FreeTimeReadReco(logger, shared_metrics))
     res.register_custom_recognition("SP_EventTabBlocked", EventTabBlockedReco(logger))
+    res.register_custom_recognition("SP_BountyStatusRead", BountyStatusReadReco(logger, shared_metrics))
     res.register_custom_action("SP_CoffeeWalkToCounter", CoffeeWalkToCounterAction(logger, device_target))
     res.register_custom_action(
         "SP_CoffeeSessionLoop",

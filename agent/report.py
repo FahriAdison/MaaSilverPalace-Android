@@ -80,6 +80,8 @@ def format_run_summary(
             lines.append(f"    - Kedai Kopi   : {metrics['coffee_summary']}")
         if "farm_summary" in metrics:
             lines.append(f"    - Auto-Farm    : {metrics['farm_summary']}")
+        if "bounty_status" in metrics:
+            lines.append(f"    - Bounty       : {metrics['bounty_status']}")
     return "\n".join(lines)
 
 

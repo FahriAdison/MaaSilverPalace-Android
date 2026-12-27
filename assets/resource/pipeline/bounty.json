@@ -1,0 +1,89 @@
+{
+  "SP_BountyCheck": {
+    "doc": "Opt-in read-only: buka Menu Page 2 -> Riwayat Bounty (full-grid OCR), baca status kontrak aktif/kosong (nol pembelian/battle), lalu pulang ke Overworld",
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Bounty_EnterStep"
+    ]
+  },
+  "SP_Bounty_EnterStep": {
+    "recognition": { "type": "DirectHit" },
+    "action": { "type": "DoNothing" },
+    "timeout": 40000,
+    "next": [
+      "SP_Bounty_PageReady",
+      "[JumpBack]SP_Bounty_ClickTile",
+      "[JumpBack]SP_Menu_NextPage",
+      "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Refill_Cancel",
+      "[JumpBack]SP_Loading_Wait",
+      "[JumpBack]SP_Overlay_Dismiss",
+      "[JumpBack]SP_Menu_OpenFromWorld",
+      "[JumpBack]SP_ReturnWorld_CloseStar"
+    ]
+  },
+  "SP_Bounty_ClickTile": {
+    "doc": "Di Main Menu Page 2, cari label 'Bounty' di seluruh grid Menu P2 (tahan badge 'Baru' & posisi bergeser)",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)riwayat\\s*bounty|^bounty$",
+        "roi": [60, 285, 1140, 165]
+      }
+    },
+    "action": { "type": "Click", "param": { "target_offset": [0, -24, 0, 0] } },
+    "post_delay": 2400,
+    "max_hit": 2
+  },
+  "SP_Bounty_PageReady": {
+    "doc": "Terverifikasi di layar Riwayat Bounty",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": "(?i)riwayat\\s*bounty|bounty\\s*log",
+        "roi": [80, 15, 220, 55]
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Bounty_ReadStatus",
+      "SP_Bounty_ExitHome"
+    ]
+  },
+  "SP_Bounty_ReadStatus": {
+    "doc": "CustomRecognition read-only membaca status target pelacakan Bounty",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "SP_BountyStatusRead",
+        "custom_recognition_param": {}
+      }
+    },
+    "action": { "type": "DoNothing" },
+    "next": [
+      "SP_Bounty_ExitHome"
+    ],
+    "on_error": [
+      "SP_Bounty_ExitHome"
+    ]
+  },
+  "SP_Bounty_ExitHome": {
+    "doc": "Pulang ke Overworld lewat ikon Home (1124, 39)",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "ui_home_icon.png",
+        "roi": [1090, 10, 65, 65],
+        "threshold": 0.78
+      }
+    },
+    "action": { "type": "Click" },
+    "post_delay": 1600,
+    "max_hit": 2,
+    "next": [
+      "SP_InWorld_Anchor",
+      "SP_ReturnToHome"
+    ]
+  }
+}
