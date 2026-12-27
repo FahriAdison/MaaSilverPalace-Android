@@ -31,6 +31,7 @@ TASK_REGISTRY: dict[str, tuple[str, float, str]] = {
     "estate": ("SP_ClaimEstate", 90.0, "Klaim pendapatan Properti Kota (hanya jika > 0)"),
     "pass": ("SP_ClaimDetectivePass", 100.0, "Klaim gratis Truthfinder's Warrant (Riwayat & Jurnal)"),
     "achievements": ("SP_ClaimAchievements", 75.0, "Klaim Pencapaian (Menu P2) jika tombol Ambil Semua aktif"),
+    "explore": ("SP_ClaimExplore", 90.0, "Klaim hadiah milestone gratis Eksplorasi Kota (Menu P2)"),
     "newspaper": ("SP_DailyNewspaper", 90.0, "Terbitkan Daily Newspaper (Telusuri, +20,000 Ounce gratis)"),
     "freetime": ("SP_ReadFreeTime", 75.0, "Baca Waktu Luang (X/300) read-only di Kabar Kota"),
     "farming": ("SP_DailyFarmingCheck", 75.0, "Cek Vitality/Stamina read-only di Agenda -> Ajang Uji"),
@@ -43,8 +44,8 @@ TASK_REGISTRY: dict[str, tuple[str, float, str]] = {
 TASK_GROUPS: dict[str, list[str]] = {
     "phase1": ["startup", "mail"],
     "phase4b": ["achievements", "newspaper", "freetime", "mail"],
-    "daily": ["mail", "roam", "estate", "pass", "achievements", "newspaper", "freetime", "farming"],
-    "all": ["startup", "mail", "roam", "estate", "pass", "achievements", "newspaper", "freetime", "farming"],
+    "daily": ["mail", "roam", "estate", "pass", "achievements", "explore", "newspaper", "freetime", "farming"],
+    "all": ["startup", "mail", "roam", "estate", "pass", "achievements", "explore", "newspaper", "freetime", "farming"],
 }
 
 

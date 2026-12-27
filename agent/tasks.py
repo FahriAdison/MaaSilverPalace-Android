@@ -22,6 +22,7 @@ from maa.tasker import Tasker
 from .bounty import BountyStatusReadReco
 from .coffeehouse import CoffeeConfig, CoffeeSessionLoopAction, CoffeeWalkToCounterAction
 from .device import LOCAL_RESOURCE_DIR, PROJECT_ROOT, DeviceTarget, ensure_ocr_symlink
+from .explore import ExploreClaimAction
 from .farming import FarmAjangUjiAction, FarmConfig
 from .gambit import GambitAdvisorAction, GambitConfig, GambitWalkToTableAction
 from .logger import RunLogger
@@ -421,6 +422,7 @@ def build_tasker(
     )
     res.register_custom_action("SP_GambitWalkToTable", GambitWalkToTableAction(logger, device_target))
     res.register_custom_action("SP_GambitAdvisorRun", GambitAdvisorAction(logger, gambit_config, shared_metrics))
+    res.register_custom_action("SP_ExploreClaimAll", ExploreClaimAction(logger, shared_metrics, mask_uid=mask_uid))
     if not res.post_bundle(str(resource_dir)).wait().succeeded:
         raise RuntimeError(f"Gagal load resource bundle: {resource_dir}")
     tasker = Tasker()

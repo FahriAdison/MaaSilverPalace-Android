@@ -48,7 +48,9 @@ Referensi lintas-bahasa untuk memetakan nama menu, stage, mata uang, dan aktivit
 | `Gabungkan` / `Gabungkan Material` | Synthesis / Crafting | `合成` *(PC)* | P2 `(125,290)` — konsumsi material & Ounce. |
 | `Riwayat Bounty` | Bounty Log | `悬赏缉录` *(PC)* | P2 `(211,290)` — `0 Vitality`; tombol `Pergi ke Papan Kontrak`. |
 | `Aliansi Detektif` | Detective Alliance (Friends) | `侦探联盟` *(PC)* | P2 `(305,290)` — read-only, jangan ubah teman/guild. |
-| `Eksplorasi Kota` | City Exploration | `城区探索` *(PC)* | P2 `(398,290)` — label 2 baris di OCR; ada ikon kotak hadiah distrik. |
+| `Eksplorasi Kota` | City Exploration | `城区探索` *(PC)* | P2 `(398,290)` — label 2 baris di OCR; auto-claim hadiah milestone gratis `20/40/60/80%` (`--task explore`). |
+| `Ringkasan Progres` / `Progres Eksplorasi` | Progress Summary / Exploration Progress | 进度概览 / 探索进度 | Layar detail sub-area `Eksplorasi Kota` (**tanpa ikon `Home`**, keluar via `Close X (1184,39)`). |
+| `Morgue Street` / `Four Crowns Street` / `Dayfair Way` | Morgue St. / Four Crowns St. / Dayfair Way | — | 3 distrik di `Eksplorasi Kota` (`Riverside`, `Felix`, `Meadow`, `Bridgehead`, `Boutique`, `Sentinel`, `Finance Quarter`, `First Crown`, `UMI Branch Quarter`, `Central Toroid`, `South/North Church Quarter`). |
 | `Ganti Mount` | Switch Mount | `坐骑` | P2 `(488,290)` — `Zephyr`, `Aileron`, `Nightstride`. |
 | `Sparrow Mail` | Sparrow Mail (Lore) | `雀鸟邮件` *(PC)* | P2 `(785,290)` — surat cerita; **tanpa ikon `Home`**. |
 | `Ensiklopedia Tutorial` | Tutorial Encyclopedia | `教程百科` *(PC)* | P2 `(878,290)` — panduan mekanik statis. |

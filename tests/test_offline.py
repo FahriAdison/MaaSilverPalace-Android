@@ -57,10 +57,11 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
 
         summary = format_run_summary(
             [_FakeResult()],
-            {"waktu_luang": "87/300", "gambit_summary": "mode=advisor"},
+            {"waktu_luang": "87/300", "gambit_summary": "mode=advisor", "explore_summary": "klaim 2 (Felix 20%, UMI Branch Quarter 20%)"},
             total_elapsed_s=17.8,
         )
         self.assertIn("RefillCancelGuard", summary)
+        self.assertIn("Eksplorasi Kota (milestone)", summary)
         self.assertIn("87/300", summary)
 
     def test_gambit_poker_evaluator(self) -> None:
@@ -127,6 +128,43 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
         self.assertEqual(res["peak_pair"], [0, 1])
         self.assertEqual(res["union_roi"], [50, 30, 40, 30])
         self.assertGreater(res["total_changed_pct"], 0.0)
+
+    def test_explore_milestone_state_and_badge_detection(self) -> None:
+        import cv2
+        import numpy as np
+        from agent.explore import (
+            BADGE_TEMPLATE_PATH,
+            MILESTONE_CY,
+            classify_milestone_state,
+            find_ready_milestone_centers,
+            find_ready_subarea_slots,
+        )
+
+        # Synthetic detail frame: 20% bright white (ready), 40% blue-gray dim (claimed), 60%/80% dark (locked)
+        det = np.zeros((720, 1280, 3), dtype=np.uint8)
+        det[MILESTONE_CY - 16 : MILESTONE_CY + 16, 204 - 16 : 204 + 16] = (240, 240, 240)
+        det[MILESTONE_CY - 20 : MILESTONE_CY + 20, 328 - 20 : 328 + 20] = (65, 50, 30)  # high S, low p90 -> claimed
+        det[MILESTONE_CY - 20 : MILESTONE_CY + 20, 452 - 20 : 452 + 20] = (90, 80, 70)  # mid p90, low S -> locked
+        self.assertEqual(classify_milestone_state(det, 204), "ready")
+        self.assertEqual(classify_milestone_state(det, 328), "claimed")
+        self.assertEqual(classify_milestone_state(det, 452), "locked")
+        ready = find_ready_milestone_centers(det)
+        self.assertEqual(ready, [("20%", 204, MILESTONE_CY)])
+
+        # Synthetic overview frame with real explore_gift_badge.png pasted onto slot (col=1, row=0) only
+        tmpl = cv2.imread(str(BADGE_TEMPLATE_PATH), cv2.IMREAD_COLOR)
+        self.assertIsNotNone(tmpl)
+        ov = np.full((720, 1280, 3), 235, dtype=np.uint8)  # bright sky everywhere (tests sky immunity!)
+        th, tw = tmpl.shape[:2]
+        ov[102 : 102 + th, 931 : 931 + tw] = tmpl
+        slots = find_ready_subarea_slots(ov, tmpl)
+        self.assertEqual(len(slots), 1)
+        self.assertEqual((slots[0][0], slots[0][1]), (1, 0))
+        self.assertGreaterEqual(slots[0][2], 0.68)
+
+        # Plain bright sky without badge produces 0 hits
+        empty_sky = np.full((720, 1280, 3), 235, dtype=np.uint8)
+        self.assertEqual(find_ready_subarea_slots(empty_sky, tmpl), [])
 
 
 if __name__ == "__main__":

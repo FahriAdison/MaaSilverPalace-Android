@@ -41,6 +41,7 @@ Seluruh pattern redline disimpan dan dirawat di `agent/safety.py` (`REDLINE_PATT
 - **Layar tanpa ikon `Home` (hanya `Close X` `(1184, 39)`)**:
   - `Telusuri` (Daily Newspaper)
   - `Sparrow Mail`
+  - Detail sub-area `Eksplorasi Kota` (`Ringkasan Progres` / `Progres Eksplorasi` — overview-nya punya `Home`, detail-nya tidak)
   - Pin `Peta Dunia`: `Funds Gathering`, `Kedai Kopi`, `Papan Kontrak`, `Eksperimen Pikiran`, `Turnamen Berkuda Kerajaan`, `Ungkap Personel Berbahaya`
   - Sub-layar `Pilih Stage` di `Scarlet Gambit` *(pakai panah kembali kanan atas `(1184, 39)`, bukan `ui_close_star.png`)*
 - **`Papan Investigasi`** (Menu P1) adalah Story Case Board — **bukan Bounty**. Bounty (`Riwayat Bounty`) ada di **Menu P2**.

@@ -39,6 +39,7 @@ Seluruh modul di grup `--task all` bersifat **zero-spend** (tidak menghabiskan *
 | `estate` | `SP_ClaimEstate` | **Lulus live** | Tangani tutorial carousel, baca `Bisa Diklaim Sekarang`, klaim pendapatan `Properti Kota` hanya jika `> 0`. |
 | `pass` | `SP_ClaimDetectivePass` | **Lulus live** | Masuk `Truthfinder's Warrant` → `Riwayat` (`Harian`/`Mingguan`/`Periode Ini`) → `Jurnal`, ROI `Ambil Semua` terkunci ketat di `[700, 628, 240, 60]`. |
 | `achievements` | `SP_ClaimAchievements` | **Lulus live** | OCR seluruh grid Menu Page 2 → `Pencapaian` → klik `Ambil Semua` hanya jika tombol aktif/terang (`max >= 180, p90 >= 120`). |
+| `explore` | `SP_ClaimExplore` | **Lulus live** | OCR seluruh grid Menu Page 2 → **`Eksplorasi Kota`**, pindai 3 distrik (`Morgue Street`, `Four Crowns Street`, `Dayfair Way`) via Sobel `explore_gift_badge.png` (kebal langit terang), buka sub-area siap klaim, klaim milestone menyala `20/40/60/80%` (`ready`/`claimed`/`locked`), tutup `Diperoleh`, dan keluar via `Close X` (detail tanpa ikon `Home`). |
 | `newspaper` | `SP_DailyNewspaper` | **Lulus live** | OCR seluruh grid Menu Page 2 → `Telusuri`, tangani tutorial carousel, drag 4 slot artikel, `Serahkan Plat Cetak` → `Konfirmasi` → `Selesaikan Pekerjaan` (`+20,000 Ounce` gratis/hari). Keluar via `Close X`. |
 | `freetime` | `SP_ReadFreeTime` | **Lulus live (read-only)** | Baca `Waktu Luang: X/300` di `Kabar Kota` tanpa menyentuh ikon `+` refill. |
 | `farming` | `SP_DailyFarmingCheck` | **Lulus live (read-only)** | Baca `Vitality: X/240` di `Agenda -> Ajang Uji` tanpa menyentuh ikon `+` refill atau memulai battle. |
@@ -131,6 +132,7 @@ $PY runner.py --task roam          # Agenda -> Jelajah Kota (+ milestone 20-100)
 $PY runner.py --task estate        # Properti Kota
 $PY runner.py --task pass          # Truthfinder's Warrant (Riwayat & Jurnal)
 $PY runner.py --task achievements  # Menu P2 (full-grid OCR) -> Pencapaian
+$PY runner.py --task explore       # Menu P2 -> Eksplorasi Kota (milestone 20-80%)
 $PY runner.py --task newspaper     # Menu P2 (full-grid OCR) -> Telusuri
 $PY runner.py --task freetime      # Baca Waktu Luang (X/300) read-only
 $PY runner.py --task farming       # Baca Vitality (X/240) read-only
@@ -175,6 +177,7 @@ MaaSilverPalace-Android/
 │   ├── coffeehouse.py             # Solver 2D Kedai Kopi (zero-OCR OpenCV, --coffee-stage auto, debounce 2-frame, EN+ID)
 │   ├── config.py                  # Loader config.json terpusat (defaults -> config -> CLI)
 │   ├── device.py                  # Auto-detect/dedup ADB, landscape reconnect, MinicapStream + Maatouch, Gboard guard
+│   ├── explore.py                 # Auto-claim Eksplorasi Kota zero-spend (badge Sobel + milestone 3-state)
 │   ├── farming.py                 # Auto-farm opt-in Ajang Uji (Persiapan Harian, Overworld quest-agnostic, debounce 2-frame)
 │   ├── gambit.py                  # Advisor read-only opt-in Scarlet Gambit + evaluator poker pure-Python
 │   ├── logger.py                  # Format log terstruktur [STEP]/[OCR]/[MATCH]/[SKIP]/[DONE]/[WARN]/[ERROR]
@@ -183,7 +186,7 @@ MaaSilverPalace-Android/
 │   ├── safety.py                  # Redline patterns, whitelist/blocklist Peristiwa Kota & konstanta IME
 │   └── tasks.py                   # Wrapper Tasker + CustomRecognition & CustomAction registry
 ├── assets/resource/
-│   ├── pipeline/                  # 13 pipeline JSON (127 node, 0 dangling)
+│   ├── pipeline/                  # 14 pipeline JSON (132 node, 0 dangling)
 │   │   ├── common.json            # Anchors, recovery, ReconnectGuard, RefillCancel, ParryAssistCancel, TutorialCarousel
 │   │   ├── startup.json           # Title Screen -> Overworld
 │   │   ├── mail_checkin.json      # Mail + Peristiwa Kota dinamis (whitelist aman, tahan badge Baru)
@@ -191,13 +194,14 @@ MaaSilverPalace-Android/
 │   │   ├── estate.json            # Properti Kota
 │   │   ├── pass.json              # Truthfinder's Warrant
 │   │   ├── achievements.json      # Pencapaian (full-grid Menu P2 OCR)
+│   │   ├── explore.json           # Eksplorasi Kota (full-grid Menu P2 OCR, milestone 20-80%)
 │   │   ├── newspaper.json         # Telusuri (full-grid Menu P2 OCR + carousel guard)
 │   │   ├── freetime.json          # Kabar Kota (Waktu Luang read-only)
 │   │   ├── farming.json           # Vitality read-only + SP_FarmAjangUji opt-in
 │   │   ├── coffee.json            # Auto Kedai Kopi opt-in (--coffee-stage auto)
 │   │   ├── bounty.json            # Checker read-only opt-in Riwayat Bounty
 │   │   └── gambit.json            # Advisor read-only opt-in Scarlet Gambit
-│   ├── image/                     # 4 template bersih (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
+│   ├── image/                     # 5 template bersih (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon, explore_gift_badge)
 │   └── model/ocr/                 # Symlink/cache lokal ppocr_v5 (di-gitignore)
 ├── .agents/skills/pipeline-guide/ # Skill workflow pembuatan & kalibrasi pipeline
 ├── tools/
@@ -245,7 +249,7 @@ Repo ini menyertakan **Agent DevKit** (100% Python/Markdown, zero-spend, ramah o
 - **Terbatas pada Bahasa Indonesia & `1280×720` landscape** (sebagian regex menyertakan fallback EN dasar).
 - **`coffee` Stage 4–6**: Stage 1 (`Panduan Pemula`) dan Stage 3 (`Perpaduan Kopi dan Susu` via `--coffee-stage auto`, `15` gelas, skip-reward `142.35s`) sudah lulus uji live; Stage 4–6 masih terkunci pada akun uji dan dilengkapi debug-frame dump di `scratch/coffee/` bila muncul layar/QTE baru.
 - **`farm` CLI end-to-end**: lulus uji live **`240/240 -> 1/240`** (`684.83s`) pada `Combat Training #3` (`120v`) dan `Motive Analysis #3` (`120v`) memakai Vitality alami saja.
-- **Sudah dipetakan read-only (belum diotomasi)**: lihat [EXPLORATION_ATLAS.md §6](EXPLORATION_ATLAS.md#6-eksplorasi-mandiri-fitur-unik-di-luar-5-repo-komunitas-pc--pembaruan-step-23) untuk `Eksplorasi Kota` (ikon kotak hadiah terdeteksi di distrik/sub-area), `Gabungkan Material`, `Memory Vault`, `Komisi` (quest pembuka `Hilbert's Hotel`), `Eksperimen Pikiran`, `Pola Tempur`, `Turnamen Berkuda Kerajaan`, `Ungkap Personel Berbahaya`, `Ganti Mount`, `Sparrow Mail`, dan `Ensiklopedia Tutorial`.
+- **Sudah dipetakan read-only (belum diotomasi)**: lihat [EXPLORATION_ATLAS.md §6](EXPLORATION_ATLAS.md#6-eksplorasi-mandiri-fitur-unik-di-luar-5-repo-komunitas-pc--pembaruan-step-23) untuk `Gabungkan Material`, `Memory Vault`, `Komisi` (quest pembuka `Hilbert's Hotel`), `Eksperimen Pikiran`, `Pola Tempur`, `Turnamen Berkuda Kerajaan`, `Ungkap Personel Berbahaya`, `Ganti Mount`, `Sparrow Mail`, dan `Ensiklopedia Tutorial`.
 
 ---
 

@@ -29,7 +29,7 @@ CLAIM_NODE_LABELS: dict[str, str] = {
 }
 
 
-def summarize_claims(results: list[Any]) -> list[str]:
+def summarize_claims(results: list[Any], metrics: dict[str, str] | None = None) -> list[str]:
     """Return unique human-readable labels for active claim/guard nodes hit across tasks."""
     seen: set[str] = set()
     labels: list[str] = []
@@ -39,6 +39,10 @@ def summarize_claims(results: list[Any]) -> list[str]:
             if label and label not in seen:
                 seen.add(label)
                 labels.append(label)
+    if metrics and str(metrics.get("explore_summary", "")).startswith("klaim "):
+        label = "Eksplorasi Kota (milestone)"
+        if label not in seen:
+            labels.append(label)
     return labels
 
 
@@ -60,7 +64,7 @@ def format_run_summary(
         extra = f" | shot={r.error_shot}" if r.error_shot else ""
         lines.append(f"    - {r.name:12s} [{status:4s}] {r.elapsed_s:6.2f}s  {r.message}{extra}")
 
-    claims = summarize_claims(results)
+    claims = summarize_claims(results, metrics)
     if claims:
         lines.append(f"  Aksi    : {', '.join(claims)}")
     elif not dry_run:
@@ -84,6 +88,8 @@ def format_run_summary(
             lines.append(f"    - Bounty       : {metrics['bounty_status']}")
         if "gambit_summary" in metrics:
             lines.append(f"    - Gambit       : {metrics['gambit_summary']}")
+        if "explore_summary" in metrics:
+            lines.append(f"    - Eksplorasi   : {metrics['explore_summary']}")
     return "\n".join(lines)
 
 
@@ -105,7 +111,7 @@ def write_json_report(
         "total_elapsed_s": round(total_elapsed_s, 2),
         "passed": sum(1 for r in results if r.ok),
         "total_tasks": len(results),
-        "claims_or_guards": summarize_claims(results),
+        "claims_or_guards": summarize_claims(results, metrics),
         "metrics": dict(metrics),
         "tasks": [
             {

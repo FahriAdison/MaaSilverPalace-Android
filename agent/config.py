@@ -17,6 +17,7 @@ DEFAULT_ENABLED_TASKS = [
     "estate",
     "pass",
     "achievements",
+    "explore",
     "newspaper",
     "freetime",
     "farming",
