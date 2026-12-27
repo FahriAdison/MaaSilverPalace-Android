@@ -199,8 +199,18 @@ MaaSilverPalace-Android/
 │   │   └── gambit.json            # Opt-in read-only Scarlet Gambit advisor
 │   ├── image/                     # 4 clean templates (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
 │   └── model/ocr/                 # Local ppocr_v5 cache/symlink (gitignored)
+├── .agents/skills/pipeline-guide/ # Agent skill workflow for pipeline editing
+├── tools/
+│   ├── inspect_screen.py          # Live/offline OCR + RGB/HSV ROI + regex inspector (read-only)
+│   └── burst_capture.py           # Read-only MinicapStream frame-diff ROI analyzer
+├── scripts/
+│   └── verify_repo.py             # One-command gatekeeper (py_compile, JSON/ROI, unit tests, privacy)
+├── tests/
+│   └── test_offline.py            # Offline unit tests (zero ADB, zero network)
 ├── runner.py                      # CLI entry point
 ├── config.example.json            # Sample config profile (copy to gitignored config.json)
+├── AGENTS.md                      # Rules, redlines & verified Android UI quirks for agents
+├── GLOSSARY.md                    # Cross-language UI glossary (ID ↔ EN ↔ CN)
 ├── DESIGN.md                      # Architecture & technical benchmarks (Indonesian)
 ├── EXPLORATION_ATLAS.md           # Full Android UI map (Indonesian)
 ├── UPGRADE_BENCHMARK.md           # GitHub ecosystem comparison & upgrade matrix (Indonesian)
@@ -210,6 +220,26 @@ MaaSilverPalace-Android/
 ├── requirements.txt
 └── .gitignore                     # Ignores scratch/, *.log, .venv/, __pycache__/, *.onnx
 ```
+
+---
+
+## Developer / Agent Tooling
+
+An offline-friendly **Agent DevKit** speeds up pipeline iteration and keeps commits safe:
+
+- **[AGENTS.md](AGENTS.md)** & **[.agents/skills/pipeline-guide/SKILL.md](.agents/skills/pipeline-guide/SKILL.md)**: concise project rules, permanent zero-spend redlines, verified Android UI quirks, and step-by-step pipeline calibration workflow.
+- **[GLOSSARY.md](GLOSSARY.md)**: cross-language UI glossary (**Bahasa Indonesia ↔ English ↔ Mandarin CN**) for mapping PC reference repos to Android ID labels.
+- **Screen Inspector & Burst Diff** *(read-only, UID auto-masked)*:
+  ```bash
+  PY=/root/.local/share/uv/tools/maa-mcp/bin/python
+  $PY tools/inspect_screen.py --live --roi 1005,18,78,40
+  $PY tools/inspect_screen.py --image scratch/step3_unique/ --regex "(?i)eksplorasi|memory"
+  $PY tools/burst_capture.py --frames 8 --interval-ms 120
+  ```
+- **One-Command Gatekeeper** (`py_compile`, pipeline JSON/duplicates/dangling/`1280×720` ROI bounds, offline unit tests, and tracked-file privacy scan):
+  ```bash
+  python3 scripts/verify_repo.py
+  ```
 
 ---
 

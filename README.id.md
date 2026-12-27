@@ -199,14 +199,44 @@ MaaSilverPalace-Android/
 │   │   └── gambit.json            # Advisor read-only opt-in Scarlet Gambit
 │   ├── image/                     # 4 template bersih (hud_attack_core, ui_home_icon, ui_close_star, menu_mail_icon)
 │   └── model/ocr/                 # Symlink/cache lokal ppocr_v5 (di-gitignore)
+├── .agents/skills/pipeline-guide/ # Skill workflow pembuatan & kalibrasi pipeline
+├── tools/
+│   ├── inspect_screen.py          # Inspeksi OCR + RGB/HSV ROI + regex (live/offline, read-only)
+│   └── burst_capture.py           # Burst capture MinicapStream & analisis ROI frame-diff
+├── scripts/
+│   └── verify_repo.py             # Gatekeeper 1 perintah (py_compile, JSON/ROI, unit test, privasi)
+├── tests/
+│   └── test_offline.py            # Unit test offline (tanpa ADB/jaringan)
 ├── runner.py                      # Entry point CLI
 ├── config.example.json            # Contoh profil config (salin ke config.json yang di-gitignore)
+├── AGENTS.md                      # Aturan wajib, redline & quirk Android untuk agent
+├── GLOSSARY.md                    # Kamus istilah UI lintas-bahasa (ID ↔ EN ↔ CN)
 ├── DESIGN.md                      # Arsitektur & benchmark teknis
 ├── EXPLORATION_ATLAS.md           # Peta UI menyeluruh Silver Palace Android
 ├── UPGRADE_BENCHMARK.md           # Perbandingan ekosistem GitHub & matriks upgrade
 ├── requirements.txt
 └── .gitignore                     # Abaikan scratch/, *.log, .venv/, __pycache__/, *.onnx
 ```
+
+---
+
+## Developer / Agent Tooling
+
+Repo ini menyertakan **Agent DevKit** (100% Python/Markdown, zero-spend, ramah offline/CI):
+
+- **[AGENTS.md](AGENTS.md)** & **[.agents/skills/pipeline-guide/SKILL.md](.agents/skills/pipeline-guide/SKILL.md)**: aturan wajib proyek, daftar merah zero-spend, quirk UI Android terverifikasi, dan alur kalibrasi pipeline.
+- **[GLOSSARY.md](GLOSSARY.md)**: kamus istilah UI **Bahasa Indonesia ↔ English ↔ Mandarin (CN)** agar referensi repo PC mudah dipetakan ke Android ID.
+- **Inspeksi Layar & Frame-Diff** *(read-only, auto-mask UID)*:
+  ```bash
+  PY=/root/.local/share/uv/tools/maa-mcp/bin/python
+  $PY tools/inspect_screen.py --live --roi 1005,18,78,40
+  $PY tools/inspect_screen.py --image scratch/step3_unique/ --regex "(?i)eksplorasi|memory"
+  $PY tools/burst_capture.py --frames 8 --interval-ms 120
+  ```
+- **Gatekeeper 1 Perintah** (`py_compile`, validasi JSON/duplikat/dangling/batas `roi` `1280×720`, unit test offline, dan audit privasi `git ls-files`):
+  ```bash
+  python3 scripts/verify_repo.py
+  ```
 
 ---
 

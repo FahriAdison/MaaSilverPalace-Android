@@ -1,0 +1,133 @@
+"""Offline unit tests for MaaSilverPalace-Android (zero ADB, zero network)."""
+from __future__ import annotations
+
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+HAS_CV_AND_MAA = all(importlib.util.find_spec(m) is not None for m in ("numpy", "cv2", "maa"))
+
+
+class TestPurePythonModules(unittest.TestCase):
+    def test_safety_redlines_and_event_blocklist(self) -> None:
+        from agent.safety import is_blocked_event_tab, is_redline_text
+
+        self.assertIsNotNone(is_redline_text(["Tambahkan Waktu Luang"]))
+        self.assertIsNotNone(is_redline_text(["Beli Jon's Pizza"]))
+        self.assertIsNotNone(is_blocked_event_tab(["Merengkuh Gemintang"]))
+        self.assertIsNotNone(is_blocked_event_tab(["Debut Rekan"]))
+        self.assertIsNone(is_blocked_event_tab(["Deduksi 14 Hari"]))
+
+    def test_verify_repo_roi_walker(self) -> None:
+        from scripts.verify_repo import _walk_rois
+
+        node = {"recognition": {"type": "And", "param": {"all_of": [{"recognition": {"param": {"roi": [10, 20, 30, 40]}}}]}}}
+        hits = _walk_rois(node, "test")
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0][1], [10, 20, 30, 40])
+
+
+@unittest.skipUnless(HAS_CV_AND_MAA, "numpy/cv2/maa tidak tersedia pada interpreter ini")
+class TestCvAndMaaDependentModules(unittest.TestCase):
+    def test_config_example_loads_auto_stage(self) -> None:
+        from agent.config import load_config
+
+        cfg = load_config(PROJECT_ROOT / "config.example.json")
+        self.assertEqual(cfg.coffee_stage, 0)
+        self.assertTrue(cfg.mask_uid)
+        self.assertTrue(cfg.save_report_json)
+        self.assertNotIn("farm", cfg.enabled_tasks)
+        self.assertNotIn("coffee", cfg.enabled_tasks)
+
+    def test_report_formatter_includes_guards_and_metrics(self) -> None:
+        from agent.report import format_run_summary
+
+        class _FakeResult:
+            name = "gambit"
+            ok = True
+            elapsed_s = 17.8
+            message = "succeeded"
+            error_shot = None
+            nodes_hit = ["SP_Refill_Cancel"]
+
+        summary = format_run_summary(
+            [_FakeResult()],
+            {"waktu_luang": "87/300", "gambit_summary": "mode=advisor"},
+            total_elapsed_s=17.8,
+        )
+        self.assertIn("RefillCancelGuard", summary)
+        self.assertIn("87/300", summary)
+
+    def test_gambit_poker_evaluator(self) -> None:
+        from agent.gambit import evaluate_best_hand
+
+        self.assertEqual(evaluate_best_hand(["AS", "KS", "QS", "JS", "10S", "2D"])[0], "Straight Flush")
+        self.assertEqual(evaluate_best_hand(["KH", "KD", "KC", "4S", "4H"])[0], "Full House")
+        self.assertEqual(evaluate_best_hand(["2H", "5H", "8H", "JH", "KH", "3C"])[0], "Flush")
+        self.assertEqual(evaluate_best_hand(["AS", "2D", "3C", "4H", "5S"])[0], "Straight")
+        self.assertEqual(evaluate_best_hand(["9S", "9D", "4C", "4H", "2S"])[0], "Two Pair")
+
+    def test_privacy_mask_is_non_mutating(self) -> None:
+        import numpy as np
+        from agent.privacy import mask_uid_region
+
+        raw = np.full((720, 1280, 3), 255, dtype=np.uint8)
+        masked = mask_uid_region(raw, enabled=True)
+        self.assertEqual(masked[700, 100].tolist(), [0, 0, 0])
+        self.assertEqual(raw[700, 100].tolist(), [255, 255, 255])
+
+    def test_coffeehouse_and_farming_parsers(self) -> None:
+        from agent.coffeehouse import parse_cost, parse_free_time
+        from agent.farming import parse_vitality, pick_claim_multiplier, plan_stage_budgets, resolve_tier_start
+        from agent.tasks import find_ready_roam_milestone, parse_stamina_text
+        import numpy as np
+
+        self.assertEqual(parse_free_time(["86/300"]), (86, 300))
+        self.assertEqual(parse_free_time(["861300"]), (86, 300))
+        self.assertEqual(parse_cost(["Biaya 9"]), 9)
+        self.assertEqual(plan_stage_budgets("both", 240), [("Combat Training", 120), ("Motive Analysis", 120)])
+        self.assertEqual(pick_claim_multiplier(60, 120), 2)
+        self.assertEqual(pick_claim_multiplier(30, 120), 1)
+        self.assertEqual(pick_claim_multiplier(60, 45), 1)
+        self.assertEqual(resolve_tier_start("auto", [1, 2, 3]), 3)
+        self.assertEqual(parse_vitality(["240/240"]), 240)
+        self.assertEqual(parse_stamina_text("180/240"), (180, 240))
+        self.assertIsNone(find_ready_roam_milestone(np.zeros((720, 1280, 3), dtype=np.uint8)))
+
+    def test_inspect_screen_roi_stats(self) -> None:
+        import numpy as np
+        from tools.inspect_screen import parse_roi, roi_color_stats
+
+        roi = parse_roi("10,20,40,30")
+        self.assertEqual(roi, (10, 20, 40, 30))
+        # BGR solid blue (255, 0, 0)
+        img = np.zeros((100, 100, 3), dtype=np.uint8)
+        img[20:50, 10:50] = (255, 0, 0)
+        stats = roi_color_stats(img, roi)
+        self.assertEqual(stats["B"]["mean"], 255.0)
+        self.assertEqual(stats["R"]["mean"], 0.0)
+        self.assertEqual(stats["V"]["max"], 255.0)
+        with self.assertRaises(ValueError):
+            roi_color_stats(img, (90, 90, 20, 20))
+
+    def test_burst_capture_diff_rois(self) -> None:
+        import numpy as np
+        from tools.burst_capture import compute_diff_rois
+
+        f0 = np.zeros((120, 160, 3), dtype=np.uint8)
+        f1 = f0.copy()
+        f1[30:60, 50:90] = (255, 255, 255)
+        f2 = f1.copy()
+        res = compute_diff_rois([f0, f1, f2], threshold=20, min_area=25)
+        self.assertEqual(res["peak_pair"], [0, 1])
+        self.assertEqual(res["union_roi"], [50, 30, 40, 30])
+        self.assertGreater(res["total_changed_pct"], 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
