@@ -15,6 +15,7 @@
     "next": [
       "SP_InWorld_Anchor",
       "[JumpBack]SP_Reconnect_Confirm",
+      "[JumpBack]SP_Refill_Cancel",
       "[JumpBack]SP_Startup_MonthlyCardClaim",
       "[JumpBack]SP_Startup_MonthlyCardDismiss",
       "[JumpBack]SP_Overlay_Dismiss",

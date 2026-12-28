@@ -176,16 +176,28 @@ class PartnerSafeCheckAction(CustomAction):
             img = ctrl.post_screencap().wait().get()
             if img is None:
                 return False
-            items = _ocr_items(context, img, [380, 130, 520, 560])
+            # Scan full modal ROI (starts below background 'Kado' button y=50..185? Use y=150..680
+            # to cover 'Diperoleh' header at y=177 through 'Tekan area kosong' at y=653).
+            items = _ocr_items(context, img, [260, 150, 760, 530])
             texts = [t for _, t in items]
-            if is_redline_text(texts):
-                self.logger.error("REDLINE terdeteksi di overlay Partner — batal aman")
+            joined = " ".join(texts)
+            if not joined.strip():
+                time.sleep(0.4)
+                continue
+            redline_hit = is_redline_text(texts)
+            if redline_hit:
+                self.logger.error(f"REDLINE terdeteksi di overlay Partner ('{redline_hit}') — fail-closed!")
                 return False
-            if re.search(r"(?i)diperoleh|obtained|tekan\s*area\s*kosong|ketuk\s*ruang\s*kosong", " ".join(texts)):
-                ctrl.post_click(640, 600).wait()
+            if not re.search(r"(?i)\bdiperoleh\b|\bobtained\b|tekan\s*area\s*kosong|ketuk\s*ruang\s*kosong|berhasil\s*diklaim", joined):
+                self.logger.skip(f"Overlay Partner tidak dikenal (fail-closed): '{joined[:60]}'")
+                return False
+            if is_forbidden_partner_tap(640, 600, joined):
+                self.logger.skip("Hard-block Partner menolak klik dismissal overlay")
+                return False
+            if _safe_click(ctrl, 640, 600, "partner_overlay_dismiss", self.logger):
                 time.sleep(1.2)
                 return True
-            time.sleep(0.4)
+            return False
         return False
 
     def _claim_imbalan_tab(self, ctrl: Any, context: Any, char_name: str) -> int:

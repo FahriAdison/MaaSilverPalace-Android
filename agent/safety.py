@@ -16,11 +16,13 @@ REDLINE_PATTERNS = re.compile(
     r"rp\s*\d|usd\s*\d|\$|€|¥|￥|"
     r"gacha|summon|pull\s*10|pull\s*1|tarik\s*10|tarik\s*1|curtain\s*call|tirai|"
     r"merengkuh\s*gemintang|telur\s*kejutan|sudah\s*mengundi|debut\s*rekan|revelation|"
+    r"\btoko\b|argent\s*docks|pertukaran\s*barang\s*unik|transaksi\s*rahasia|"
+    r"kado|beri\s*kado|\buraikan\b|"
     r"refill\s*(stamina|energy|free\s*time)|isi\s*ulang\s*(energi|stamina)|"
     r"tambahkan\s*waktu\s*luang|metode\s*penambahan|jadwal\s*kegiatan|"
     r"pulihkan\s*(energi|stamina|vitality)|gunakan\s*(permata|kristal|gem|crystal)|"
-    r"salvage|recycle|lebur|hapus\s*(permanen|semua\s*item|karakter)|"
-    r"keluar\s*(guild|aliansi|teman)|leave\s*(guild|alliance)|"
+    r"salvage|recycle|lebur|bersihkan\s*mail|\bhapus\b|hapus\s*(permanen|semua\s*item|karakter)|"
+    r"aliansi\s*detektif|keluar\s*(guild|aliansi|teman)|leave\s*(guild|alliance)|"
     r"beli\s*level|purchase\s*level|unlock\s*(premium|blueprint)|truth.?s\s*blueprint|"
     r"buka\s*beacon\s*of\s*truth|pembelian\s*level|beli\s*jon.?s\s*pizza|"
     r"philosopher.?s\s*stone|batu\s*filsuf|gift\s*center|toko\s*paket"
@@ -41,6 +43,14 @@ def is_blocked_event_tab(texts: list[str]) -> str | None:
         if m:
             return m.group(0)
     return None
+
+
+def is_safe_event_tab(tab_label: str) -> bool:
+    """Check BLOCKED_EVENT_TABS first, then require an explicit match in SAFE_EVENT_TABS."""
+    if not tab_label or is_blocked_event_tab([tab_label]):
+        return False
+    low = tab_label.lower()
+    return any(safe.lower() in low for safe in SAFE_EVENT_TABS)
 
 
 # Overworld top-right HUD hard-block around Revelation/Gacha icon (measured center=(909,44), x=891..927).

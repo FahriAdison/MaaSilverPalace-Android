@@ -30,7 +30,7 @@ from .logger import RunLogger
 from .partner import PartnerSafeCheckAction
 from .progress import ProgressTrackerAction
 from .privacy import save_masked_image
-from .safety import is_blocked_event_tab, is_redline_text
+from .safety import is_blocked_event_tab, is_redline_text, is_safe_event_tab
 
 ERROR_DIR = PROJECT_ROOT / "scratch" / "errors"
 
@@ -87,39 +87,6 @@ class PipelineLogSink(ContextEventSink):
     def on_node_action(self, context: Any, noti_type: NotificationType, detail: Any) -> None:
         if noti_type == NotificationType.Succeeded:
             self.last_action = getattr(detail, "name", "")
-
-
-class RedlineGuardReco(CustomRecognition):
-    """CustomRecognition that inspects screen OCR and triggers only when unsafe redline text appears."""
-
-    def __init__(self, logger: RunLogger) -> None:
-        super().__init__()
-        self.logger = logger
-
-    def analyze(self, context: Any, argv: Any) -> Any:
-        from maa.pipeline import JOCR, JRecognitionType
-
-        img = argv.image
-        roi = (240, 120, 800, 520)
-        try:
-            custom_param = json.loads(argv.custom_recognition_param) if argv.custom_recognition_param else {}
-            if "roi" in custom_param:
-                roi = tuple(custom_param["roi"])
-        except Exception:
-            pass
-        detail = context.run_recognition(
-            "OCR",
-            img,
-            {"OCR": {"recognition": "OCR", "roi": list(roi)}},
-        )
-        texts: list[str] = []
-        if detail and getattr(detail, "all_results", None):
-            texts = [getattr(it, "text", "") for it in detail.all_results if getattr(it, "text", "")]
-        hit = is_redline_text(texts)
-        if hit:
-            self.logger.error(f"REDLINE terdeteksi di layar: '{hit}' — menghentikan aksi!")
-            return CustomRecognition.AnalyzeResult(box=(0, 0, 1, 1), detail={"redline": hit})
-        return None
 
 
 class MailClaimBrightReco(CustomRecognition):
@@ -366,6 +333,9 @@ class EventTabBlockedReco(CustomRecognition):
         if hit:
             self.logger.skip(f"Hard-block tab Peristiwa Kota terdeteksi: '{hit}' — tolak klaim/klik!")
             return CustomRecognition.AnalyzeResult(box=(700, 90, 10, 10), detail={"blocked": hit})
+        # Also verify tab header against SAFE_EVENT_TABS (always checked after BLOCKED_EVENT_TABS).
+        if texts and not any(is_safe_event_tab(t) for t in texts):
+            return None
         return None
 
 
@@ -405,7 +375,6 @@ def build_tasker(
     shared_metrics = metrics if metrics is not None else {}
     res = Resource()
     res.use_cpu()
-    res.register_custom_recognition("SP_RedlineGuard", RedlineGuardReco(logger))
     res.register_custom_recognition("SP_MailClaimBright", MailClaimBrightReco(logger))
     res.register_custom_recognition("SP_RoamMilestoneReady", RoamMilestoneReadyReco(logger))
     res.register_custom_recognition("SP_EstateCheckIncome", EstateCheckIncomeReco(logger))

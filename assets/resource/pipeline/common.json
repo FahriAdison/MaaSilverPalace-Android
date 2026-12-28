@@ -104,25 +104,6 @@
     "post_delay": 1800,
     "max_hit": 1
   },
-  "SP_HUD_ExpandShortcuts": {
-    "doc": "Overworld expand chevron < (768, 44) untuk membuka pintasan Rencana Bertahap, Warrant, & Peristiwa Kota",
-    "recognition": {
-      "type": "TemplateMatch",
-      "param": {
-        "template": "hud_attack_core.png",
-        "roi": [960, 490, 110, 100],
-        "threshold": 0.72
-      }
-    },
-    "action": {
-      "type": "Click",
-      "param": {
-        "target": [763, 38, 10, 12]
-      }
-    },
-    "post_delay": 900,
-    "max_hit": 1
-  },
   "SP_ReturnWorld_HomeIcon": {
     "doc": "Navigasi O(1) dari sub-menu langsung ke Overworld lewat ikon Home kanan atas (1124, 39)",
     "recognition": {
@@ -273,17 +254,6 @@
     },
     "post_delay": 1400,
     "max_hit": 2
-  },
-  "SP_InMenu_P2_Anchor": {
-    "doc": "Main Menu Page 2 anchor full-grid (tahan badge 'Baru' & tile terkunci pada akun baru)",
-    "recognition": {
-      "type": "OCR",
-      "param": {
-        "expected": "(?i)(pencapaian|telusuri|riwayat\\s*bounty|sparrow\\s*mail|gabungkan|aliansi|eksplorasi\\s*kota|ganti\\s*mount|memory\\s*vault|berita)",
-        "roi": [60, 285, 1140, 165]
-      }
-    },
-    "action": { "type": "DoNothing" }
   },
   "SP_Reconnect_Confirm": {
     "doc": "Interrupt reconnect untuk pop-up 'Koneksi internet terputus ... Kode Error: 66' (terverifikasi live Phase 4A)",
@@ -509,19 +479,5 @@
     "action": { "type": "Click", "param": { "target": [410, 654, 34, 18] } },
     "post_delay": 2000,
     "max_hit": 2
-  },
-  "SP_OpenMainMenu": {
-    "doc": "Navigasi aman ke Main Menu Page 1 (/menu/root) dari Overworld atau sub-menu",
-    "recognition": { "type": "DirectHit" },
-    "action": { "type": "DoNothing" },
-    "timeout": 30000,
-    "next": [
-      "SP_InMenu_Anchor",
-      "[JumpBack]SP_Loading_Wait",
-      "[JumpBack]SP_Tutorial_NextOrConfirm",
-      "[JumpBack]SP_Overlay_Dismiss",
-      "[JumpBack]SP_Menu_OpenFromWorld",
-      "[JumpBack]SP_ReturnWorld_CloseStar"
-    ]
   }
 }
