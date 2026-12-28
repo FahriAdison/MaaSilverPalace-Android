@@ -257,6 +257,201 @@ class TestCvAndMaaDependentModules(unittest.TestCase):
         ]
         self.assertEqual(count_pola_ten_crystal_rows(items), 5)
 
+    def test_redline_table_and_safe_event_tabs(self) -> None:
+        from agent.safety import is_redline_text, is_safe_event_tab
+        from scripts.verify_repo import REQUIRED_REDLINE_LABELS
+
+        for lbl in REQUIRED_REDLINE_LABELS:
+            self.assertIsNotNone(is_redline_text([lbl]), f"label redline tidak tertangkap: {lbl}")
+        self.assertTrue(is_safe_event_tab("Deduksi 14 Hari"))
+        self.assertFalse(is_safe_event_tab("Deduksi 14 Hari Revelation"))
+        self.assertFalse(is_safe_event_tab("Merengkuh Gemintang"))
+        self.assertFalse(is_safe_event_tab("Event Tidak Dikenal"))
+
+    def test_partner_dismiss_overlay_fail_closed_and_safe_click(self) -> None:
+        import numpy as np
+        from agent.logger import RunLogger
+        from agent.partner import PartnerSafeCheckAction
+
+        class _FakeJob:
+            def __init__(self, img=None):
+                self._img = img
+            def wait(self):
+                return self
+            def get(self):
+                return self._img
+
+        class _FakeCtrl:
+            def __init__(self, img):
+                self.img = img
+                self.clicks = []
+            def post_screencap(self):
+                return _FakeJob(self.img)
+            def post_click(self, x, y):
+                self.clicks.append((x, y))
+                return _FakeJob()
+
+        class _FakeItem:
+            def __init__(self, text):
+                self.box = [400, 300, 100, 30]
+                self.text = text
+
+        class _FakeDetail:
+            def __init__(self, texts):
+                self.all_results = [_FakeItem(t) for t in texts]
+
+        class _FakeCtx:
+            def __init__(self, texts):
+                self.texts = texts
+            def run_recognition(self, _name, _img, _param):
+                return _FakeDetail(self.texts)
+
+        action = PartnerSafeCheckAction(RunLogger())
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+
+        # 1. Unknown modal -> fail-closed, 0 clicks
+        ctrl1 = _FakeCtrl(frame)
+        self.assertFalse(action._dismiss_overlay(ctrl1, _FakeCtx(["Dialog Misterius"])))
+        self.assertEqual(ctrl1.clicks, [])
+
+        # 2. Modal containing redline/Kado -> fail-closed, 0 clicks
+        ctrl2 = _FakeCtrl(frame)
+        self.assertFalse(action._dismiss_overlay(ctrl2, _FakeCtx(["Diperoleh", "Beri Kado"])))
+        self.assertEqual(ctrl2.clicks, [])
+
+        # 3. Clean reward overlay -> clicks (640, 600) once via _safe_click
+        ctrl3 = _FakeCtrl(frame)
+        self.assertTrue(action._dismiss_overlay(ctrl3, _FakeCtx(["Diperoleh", "Tekan area kosong untuk menutup."])))
+        self.assertEqual(ctrl3.clicks, [(640, 600)])
+
+    def test_refill_cancel_matrix_and_read_reco_unknown(self) -> None:
+        import numpy as np
+        from agent.logger import RunLogger
+        from agent.tasks import FreeTimeReadReco, StaminaReadReco
+        from scripts.verify_repo import check_refill_matrix
+
+        ok, msg = check_refill_matrix()
+        self.assertTrue(ok, msg)
+
+        class _Argv:
+            image = np.zeros((720, 1280, 3), dtype=np.uint8)
+
+        class _EmptyCtx:
+            def run_recognition(self, _n, _i, _p):
+                return type("D", (), {"all_results": []})()
+
+        metrics: dict[str, str] = {}
+        sr = StaminaReadReco(RunLogger(), metrics).analyze(_EmptyCtx(), _Argv())
+        fr = FreeTimeReadReco(RunLogger(), metrics).analyze(_EmptyCtx(), _Argv())
+        self.assertEqual(sr.detail["status"], "unknown")
+        self.assertEqual(fr.detail["status"], "unknown")
+        self.assertEqual(metrics["vitality"], "unknown")
+        self.assertEqual(metrics["waktu_luang"], "unknown")
+
+    def test_coffee_and_farming_anti_false_success(self) -> None:
+        import numpy as np
+        from agent.coffeehouse import CoffeeConfig, CoffeeSessionLoopAction
+        from agent.farming import DAILY_TRIAL_VITALITY_ROI, FarmAjangUjiAction
+        from agent.logger import RunLogger
+
+        # DAILY_TRIAL_VITALITY_ROI stops strictly left of '+' (~1033)
+        self.assertLessEqual(DAILY_TRIAL_VITALITY_ROI[0] + DAILY_TRIAL_VITALITY_ROI[2], 1030)
+
+        class _Job:
+            def __init__(self, img=None):
+                self._img = img
+                self.succeeded = img is not None
+            def wait(self):
+                return self
+            def get(self):
+                return self._img
+
+        class _Ctrl:
+            def __init__(self, img):
+                self.img = img
+            def post_screencap(self):
+                return _Job(self.img)
+            def post_click(self, _x, _y):
+                return _Job(self.img)
+
+        class _Ctx:
+            def __init__(self, texts, ctrl=None):
+                self.texts = texts
+                self.tasker = type("T", (), {"controller": ctrl})()
+            def run_recognition(self, _n, _i, _p):
+                items = [type("I", (), {"box": [80, 80, 40, 20], "score": 0.9, "text": t})() for t in self.texts]
+                return type("D", (), {"all_results": items, "best_result": items[0] if items else None})()
+
+        bright_lobby = np.full((720, 1280, 3), 200, dtype=np.uint8)
+        ctrl = _Ctrl(bright_lobby)
+        # Cost OCR failure -> fail-closed (no assumed 4/6 fallback!)
+        act = CoffeeSessionLoopAction(RunLogger(), CoffeeConfig(stage=1, max_runs=1, skip_reward=True))
+        ok_start, _ft, cost = act._select_stage(_Ctx(["80/300"], ctrl), ctrl)
+        self.assertFalse(ok_start)
+        self.assertEqual(cost, 0)
+
+        # Even with skip_reward=True, free_time < cost must refuse start
+        act2 = CoffeeSessionLoopAction(RunLogger(), CoffeeConfig(stage=1, max_runs=1, skip_reward=True))
+        ok2, ft2, cost2 = act2._select_stage(_Ctx(["3/300", "Biaya 9"], ctrl), ctrl)
+        self.assertFalse(ok2)
+        self.assertEqual((ft2, cost2), (3, 9))
+
+        # Farm unreadable Vitality returns False (not silent True)
+        farm = FarmAjangUjiAction(RunLogger(), metrics={})
+        self.assertFalse(farm.run(_Ctx([], ctrl), None))
+        self.assertEqual(farm.metrics["vitality"], "unknown")
+
+    def test_audit_progress_gambit_config_and_cli_overrides(self) -> None:
+        import json
+        import tempfile
+        from pathlib import Path
+        from agent.audit import count_pola_ten_crystal_rows
+        from agent.config import load_config
+        from agent.gambit import evaluate_best_hand_checked
+        from agent.progress import parse_stage_plan
+
+        # audit: accepts '10 Crystal', rejects '100'
+        self.assertEqual(
+            count_pola_ten_crystal_rows([([1010, 200, 60, 20], "10 Crystal"), ([1010, 290, 40, 20], "100")]),
+            1,
+        )
+        # progress: no false-positive '+100 Crystal' from 1000 / 100% / 50/100 / 100hr
+        self.assertNotIn("Crystal", parse_stage_plan(["Fase 1", "5/7", "1000", "100%", "50/100", "100hr"]))
+        self.assertIn("(+100 Crystal)", parse_stage_plan(["Fase 1", "5/7", "100", "20000"]))
+        # gambit confidence gate
+        self.assertEqual(evaluate_best_hand_checked(["AS", "KS"], [0.99, 0.40]), ("unknown", []))
+        self.assertEqual(evaluate_best_hand_checked(["BAD"]), ("unknown", []))
+        self.assertEqual(evaluate_best_hand_checked(["AS", "KS"], [0.95, 0.96])[0], "High Card")
+
+        # config parsing for partner/progress/audit + default coffee_stage=0
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "cfg.json"
+            p.write_text(
+                json.dumps({
+                    "no_launch": True,
+                    "coffee": {"skip_reward": True},
+                    "partner": {"max_avatars": 3, "check_outing": False},
+                    "progress": {"enabled": True},
+                    "audit": {"enabled": True},
+                }),
+                encoding="utf-8",
+            )
+            cfg = load_config(p)
+            self.assertEqual(cfg.coffee_stage, 0)
+            self.assertEqual(cfg.partner_max_avatars, 3)
+            self.assertFalse(cfg.partner_check_outing)
+            self.assertTrue(cfg.progress_enabled)
+            self.assertTrue(cfg.audit_enabled)
+
+        # CLI BooleanOptionalAction override: --no-no-launch / --no-coffee-skip-reward
+        import argparse
+        ap = argparse.ArgumentParser()
+        ap.add_argument("--no-launch", action=argparse.BooleanOptionalAction, default=None)
+        ap.add_argument("--coffee-skip-reward", action=argparse.BooleanOptionalAction, default=None)
+        ns = ap.parse_args(["--no-no-launch", "--no-coffee-skip-reward"])
+        self.assertIs(ns.no_launch, False)
+        self.assertIs(ns.coffee_skip_reward, False)
+
 
 if __name__ == "__main__":
     unittest.main()

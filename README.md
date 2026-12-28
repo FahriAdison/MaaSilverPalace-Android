@@ -65,10 +65,10 @@ Modules that spend activity resources (*Waktu Luang* or normal *Vitality*) remai
 Account safety is enforced across both pipeline JSON definitions and Python custom actions:
 
 - **Hard Redlines (`agent/safety.py`)** — strictly forbidden from clicking or confirming:
-  - `Revelation` (gacha/pulls), `Toko`, `Argent Docks` (including `Pertukaran Barang Unik`), `Transaksi Rahasia` (in `Scarlet Gambit`), `Pembelian Level`, `Buka Beacon of Truth`, `Beli Jon's Pizza`.
-  - Gacha/lottery tabs inside `Peristiwa Kota`: **`Merengkuh Gemintang`** & **`Debut Rekan`** (explicitly blocked by `SP_EventTabBlocked`).
-  - `+` refill icons for `Vitality` / `Waktu Luang`, Crystals, or stamina recovery items.
-  - Destructive actions: `Bersihkan Mail` / `Hapus`, gear salvage/recycle, or leaving friends/guilds.
+  - `Revelation` (gacha/pulls, incl. Overworld HUD zone `x=878..956`), `Toko`, `Argent Docks` (including `Pertukaran Barang Unik`), `Transaksi Rahasia` (in `Scarlet Gambit`), `Kado` / `Beri Kado` (in `Partner`), `Uraikan` (salvage Motive in `Tas`), `Pembelian Level`, `Buka Beacon of Truth`, `Beli Jon's Pizza`.
+  - Gacha/lottery tabs inside `Peristiwa Kota`: **`Merengkuh Gemintang`** & **`Debut Rekan`** (explicitly blocked by `SP_EventTabBlocked`, always checked before `SAFE_EVENT_TABS`).
+  - `+` refill icons for `Vitality` / `Waktu Luang`, Crystals, or stamina recovery items (`SP_Refill_Cancel` active across all 17 pipelines).
+  - Destructive actions: `Bersihkan Mail` / `Hapus`, gear salvage/recycle, or leaving friends/guilds (`Aliansi Detektif`).
 - **3-Layer Refill Cancel Guard** (added after discovering the `Operasional Selesai` `+` refill icon sits at the exact coordinates of Lobby `Close X (1184, 39)`):
   1. `SP_Overlay_Dismiss` ignores static `Item Diperoleh` text so it only dismisses genuine reward pop-ups.
   2. `_exit_lobby_to_world()` verifies the `Operasional Biasa` header before pressing `Close X (1184, 39)`.
@@ -142,8 +142,11 @@ $PY runner.py --task farming       # Read Vitality (X/240) read-only
 
 # Opt-in: Auto Kedai Kopi (2D mini-game)
 $PY runner.py --task coffee --coffee-stage auto --max-coffee-runs 1 --coffee-skip-reward
+$PY runner.py --task coffee --coffee-stage auto --max-coffee-runs 1 --no-coffee-skip-reward
 $PY runner.py --task coffee --max-coffee-runs 1
 $PY runner.py --task coffee --coffee-stage 1 --max-coffee-runs 3
+# BooleanOptionalAction override example (true -> false from config.json)
+$PY runner.py --task all --no-no-launch
 
 # Opt-in: Read-only Bounty, Partner, Progress, Audit & Scarlet Gambit Advisor
 $PY runner.py --task bounty
@@ -195,7 +198,7 @@ MaaSilverPalace-Android/
 │   ├── safety.py                  # Redline regex patterns, Peristiwa Kota whitelist/blocklist & IME constants
 │   └── tasks.py                   # Tasker wrapper + CustomRecognition / CustomAction registry
 ├── assets/resource/
-│   ├── pipeline/                  # 17 JSON pipelines (147 nodes, 0 dangling)
+│   ├── pipeline/                  # 17 JSON pipelines (144 nodes, 0 dangling)
 │   │   ├── common.json            # Anchors, Recovery v2 (Pengumuman, scrim filter, back arrow), HUD O(1) shortcuts, guards
 │   │   ├── startup.json           # Title Screen -> Overworld
 │   │   ├── mail_checkin.json      # Mail + dynamic Peristiwa Kota (safe whitelist, Baru-badge hardened)
@@ -252,7 +255,7 @@ An offline-friendly **Agent DevKit** speeds up pipeline iteration and keeps comm
   $PY tools/inspect_screen.py --image scratch/step3_unique/ --regex "(?i)eksplorasi|memory"
   $PY tools/burst_capture.py --frames 8 --interval-ms 120
   ```
-- **One-Command Gatekeeper** (`py_compile`, pipeline JSON/duplicates/dangling/`1280×720` ROI bounds, offline unit tests, and tracked-file privacy scan):
+- **One-Command Gatekeeper** (`py_compile`, pipeline JSON/duplicates/dangling/`1280×720` ROI bounds, custom registry, `SP_Refill_Cancel` matrix, `REDLINE_PATTERNS` coverage, `config.example.json` wiring, offline unit tests, and tracked-file privacy scan):
   ```bash
   python3 scripts/verify_repo.py
   ```

@@ -102,7 +102,9 @@ def parse_free_time(texts: list[str]) -> Optional[tuple[int, int]]:
 
 def parse_cost(texts: list[str]) -> Optional[int]:
     joined = " ".join(texts)
-    m = re.search(r"(?:biaya\s*:?\s*)?(\d{1,2})\b", joined, flags=re.IGNORECASE)
+    m = re.search(r"\bbiaya\s*:?\s*(\d{1,2})\b", joined, flags=re.IGNORECASE)
+    if not m:
+        m = re.search(r"(?<![\d/])(\d{1,2})(?![\d/%])", joined)
     if m:
         val = int(m.group(1))
         if 1 <= val <= 40:

@@ -8,6 +8,10 @@ Checks run in order:
   3. Offline unit tests (tests/ via unittest; auto-selects maa-mcp Python if deps missing)
   4. Privacy & hygiene scan across tracked files (git ls-files): 0 emails, 0 10-digit UIDs,
      0 GitHub token patterns, and 0 optional local blocklist terms.
+  5. Custom recognition/action registry check (0 dead registrations across agent/ vs pipelines)
+  6. SP_Refill_Cancel presence matrix across all pipeline JSON files
+  7. REDLINE_PATTERNS coverage check against mandatory AGENTS.md §3 labels
+  8. config.example.json key consumption check in agent/config.py
 """
 from __future__ import annotations
 
@@ -261,6 +265,112 @@ def check_privacy_scan() -> tuple[bool, str]:
     return True, f"{scanned} file tracked bersih (0 email, 0 UID, 0 token{extra})"
 
 
+REQUIRED_REDLINE_LABELS = (
+    "Revelation",
+    "Merengkuh Gemintang",
+    "Telur Kejutan",
+    "Debut Rekan",
+    "Kado",
+    "Beri Kado",
+    "Toko",
+    "Argent Docks",
+    "Pertukaran Barang Unik",
+    "Transaksi Rahasia",
+    "Uraikan",
+    "Pembelian Level",
+    "Buka Beacon of Truth",
+    "Beli Jon's Pizza",
+    "Tambahkan Waktu Luang",
+    "Bersihkan Mail",
+    "Hapus",
+    "Aliansi Detektif",
+)
+
+
+def _walk_custom_refs(obj: Any) -> set[str]:
+    found: set[str] = set()
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in ("custom_recognition", "custom_action") and isinstance(v, str):
+                found.add(v)
+            else:
+                found.update(_walk_custom_refs(v))
+    elif isinstance(obj, list):
+        for item in obj:
+            found.update(_walk_custom_refs(item))
+    return found
+
+
+def check_custom_registry() -> tuple[bool, str]:
+    reg_re = re.compile(r'register_custom_(?:recognition|action)\(\s*["\']([^"\']+)["\']')
+    registered: set[str] = set()
+    for py_file in sorted((PROJECT_ROOT / "agent").glob("*.py")):
+        txt = py_file.read_text(encoding="utf-8")
+        registered.update(reg_re.findall(txt))
+
+    referenced: set[str] = set()
+    for jf in sorted(PIPELINE_DIR.glob("*.json")):
+        data = json.loads(jf.read_text(encoding="utf-8"))
+        referenced.update(_walk_custom_refs(data))
+
+    dead = sorted(registered - referenced)
+    missing = sorted(referenced - registered)
+    if dead or missing:
+        parts = []
+        if dead:
+            parts.append(f"dead registration={dead}")
+        if missing:
+            parts.append(f"unregistered ref={missing}")
+        return False, "; ".join(parts)
+    return True, f"{len(registered)} custom reco/action aktif (0 dead, 0 missing)"
+
+
+def check_refill_matrix() -> tuple[bool, str]:
+    files = sorted(PIPELINE_DIR.glob("*.json"))
+    missing: list[str] = []
+    for f in files:
+        txt = f.read_text(encoding="utf-8")
+        if "SP_Refill_Cancel" not in txt:
+            missing.append(f.name)
+    if missing:
+        return False, f"SP_Refill_Cancel absen di: {', '.join(missing)}"
+    return True, f"{len(files)}/{len(files)} pipeline mencakup SP_Refill_Cancel"
+
+
+def check_redline_coverage() -> tuple[bool, str]:
+    sys.path.insert(0, str(PROJECT_ROOT))
+    from agent.safety import is_redline_text
+
+    misses = [lbl for lbl in REQUIRED_REDLINE_LABELS if is_redline_text([lbl]) is None]
+    if misses:
+        return False, f"REDLINE_PATTERNS belum mencakup: {misses}"
+    return True, f"{len(REQUIRED_REDLINE_LABELS)}/{len(REQUIRED_REDLINE_LABELS)} label wajib §3 tercakup"
+
+
+def check_config_wiring() -> tuple[bool, str]:
+    example_path = PROJECT_ROOT / "config.example.json"
+    cfg_py_path = PROJECT_ROOT / "agent" / "config.py"
+    if not example_path.is_file() or not cfg_py_path.is_file():
+        return False, "config.example.json atau agent/config.py tidak ditemukan"
+    raw = json.loads(example_path.read_text(encoding="utf-8"))
+    cfg_src = cfg_py_path.read_text(encoding="utf-8")
+
+    missing: list[str] = []
+    checked = 0
+    for key, val in raw.items():
+        checked += 1
+        if f'"{key}"' not in cfg_src:
+            missing.append(key)
+        if isinstance(val, dict):
+            for sub in val:
+                checked += 1
+                if f'"{sub}"' not in cfg_src:
+                    missing.append(f"{key}.{sub}")
+    if missing:
+        return False, f"Key config.example.json belum dikonsumsi agent/config.py: {missing}"
+    return True, f"{checked}/{checked} key config.example.json terhubung"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Gatekeeper verifikasi offline MaaSilverPalace-Android")
     parser.add_argument("--strict-tests", action="store_true", help="Gagal bila cv2/numpy/maa tidak tersedia")
@@ -269,6 +379,10 @@ def main(argv: list[str] | None = None) -> int:
     checks = [
         ("py_compile", check_py_compile),
         ("pipeline_json", check_pipelines),
+        ("custom_reg", check_custom_registry),
+        ("refill_matrix", check_refill_matrix),
+        ("redlines", check_redline_coverage),
+        ("config_wiring", check_config_wiring),
         ("unit_tests", lambda: check_unit_tests(strict_tests=args.strict_tests)),
         ("privacy_scan", check_privacy_scan),
     ]
