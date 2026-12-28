@@ -103,9 +103,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     parser.add_argument(
         "--no-launch",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         default=None,
-        help="Jangan panggil am start jika game belum di foreground",
+        help="Jangan panggil am start jika game belum di foreground (override: --no-no-launch)",
     )
     parser.add_argument(
         "--no-mask-uid",
@@ -135,9 +135,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     parser.add_argument(
         "--coffee-skip-reward",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         default=None,
-        help="Mainkan Kedai Kopi tanpa mengklaim hadiah Waktu Luang ('Lewati dan Keluar')",
+        help="Mainkan Kedai Kopi tanpa mengklaim hadiah Waktu Luang (override: --no-coffee-skip-reward)",
     )
     parser.add_argument(
         "--farm-stage",
@@ -203,59 +203,63 @@ def main(argv: Optional[list[str]] = None) -> int:
         logger.error(str(exc))
         return 2
 
-    targets = discover_devices(preferred_serial=device_arg)
-    if not targets:
-        logger.error("Tidak ada perangkat ADB aktif.")
-        return 1
-    target = targets[0]
-    logger.step(f"Device terpilih: {target.serial} (hw={target.hw_serial}, wm={target.resolution})")
-
-    if not args.dry_run and not no_launch:
-        fg = foreground_package(target.adb_path, target.serial)
-        if GAME_PACKAGE not in fg:
-            launch_game(target.adb_path, target.serial, GAME_PACKAGE, GAME_ACTIVITY, logger)
-
-    ctrl, sm_used, im_used = connect_controller(
-        target, input_mode=input_mode, screencap_mode=screencap_mode, logger=logger
-    )
-    logger.step(f"Backend aktif: screencap={sm_used}, input={im_used}, mask_uid={mask_uid}")
-
-    metrics: dict[str, str] = {}
-    if args.coffee_stage is None:
-        coffee_stage_val = cfg.coffee_stage
-    elif str(args.coffee_stage).lower() == "auto":
-        coffee_stage_val = 0
-    else:
-        try:
-            coffee_stage_val = max(0, int(args.coffee_stage))
-        except ValueError:
-            logger.error(f"--coffee-stage tidak valid: {args.coffee_stage} (pilih auto atau 0-6)")
-            return 2
-    coffee_cfg = CoffeeConfig(
-        max_runs=max(0, cfg.coffee_max_runs if args.max_coffee_runs is None else args.max_coffee_runs),
-        stage=coffee_stage_val,
-        skip_reward=cfg.coffee_skip_reward if args.coffee_skip_reward is None else args.coffee_skip_reward,
-    )
-    farm_cfg = FarmConfig(
-        stage=cfg.farm_stage if args.farm_stage is None else args.farm_stage,
-        target_vitality=max(0, cfg.farm_vitality if args.farm_vitality is None else args.farm_vitality),
-        tier=cfg.farm_tier if args.farm_tier is None else args.farm_tier,
-    )
-    gambit_cfg = GambitConfig(mode=args.gambit_mode)
-    _, tasker, sink = build_tasker(
-        ctrl,
-        logger,
-        metrics=metrics,
-        device_target=target,
-        coffee_config=coffee_cfg,
-        farm_config=farm_cfg,
-        gambit_config=gambit_cfg,
-        mask_uid=mask_uid,
-    )
-
+    target = None
     run_t0 = time.monotonic()
     results: list[TaskResult] = []
     try:
+        targets = discover_devices(preferred_serial=device_arg)
+        if not targets:
+            logger.error("Tidak ada perangkat ADB aktif.")
+            return 1
+        target = targets[0]
+        logger.step(f"Device terpilih: {target.serial} (hw={target.hw_serial}, wm={target.resolution})")
+
+        if not args.dry_run and not no_launch:
+            fg = foreground_package(target.adb_path, target.serial)
+            if GAME_PACKAGE not in fg:
+                launch_game(target.adb_path, target.serial, GAME_PACKAGE, GAME_ACTIVITY, logger)
+
+        ctrl, sm_used, im_used = connect_controller(
+            target, input_mode=input_mode, screencap_mode=screencap_mode, logger=logger
+        )
+        logger.step(f"Backend aktif: screencap={sm_used}, input={im_used}, mask_uid={mask_uid}")
+
+        metrics: dict[str, str] = {}
+        if args.coffee_stage is None:
+            coffee_stage_val = cfg.coffee_stage
+        elif str(args.coffee_stage).lower() == "auto":
+            coffee_stage_val = 0
+        else:
+            try:
+                coffee_stage_val = max(0, int(args.coffee_stage))
+            except ValueError:
+                logger.error(f"--coffee-stage tidak valid: {args.coffee_stage} (pilih auto atau 0-6)")
+                return 2
+        coffee_cfg = CoffeeConfig(
+            max_runs=max(0, cfg.coffee_max_runs if args.max_coffee_runs is None else args.max_coffee_runs),
+            stage=coffee_stage_val,
+            skip_reward=cfg.coffee_skip_reward if args.coffee_skip_reward is None else args.coffee_skip_reward,
+        )
+        farm_cfg = FarmConfig(
+            stage=cfg.farm_stage if args.farm_stage is None else args.farm_stage,
+            target_vitality=max(0, cfg.farm_vitality if args.farm_vitality is None else args.farm_vitality),
+            tier=cfg.farm_tier if args.farm_tier is None else args.farm_tier,
+        )
+        gambit_cfg = GambitConfig(mode=args.gambit_mode)
+        _, tasker, sink = build_tasker(
+            ctrl,
+            logger,
+            metrics=metrics,
+            device_target=target,
+            coffee_config=coffee_cfg,
+            farm_config=farm_cfg,
+            gambit_config=gambit_cfg,
+            partner_max_avatars=cfg.partner_max_avatars,
+            partner_check_outing=cfg.partner_check_outing,
+            mask_uid=mask_uid,
+        )
+
+        run_t0 = time.monotonic()
         for task_key in tasks:
             entry, timeout_s, _desc = TASK_REGISTRY[task_key]
             res = run_pipeline_task(
@@ -273,7 +277,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             if not res.ok:
                 break
     finally:
-        ensure_gboard_ime(target.adb_path, target.serial, logger)
+        if target is not None:
+            ensure_gboard_ime(target.adb_path, target.serial, logger)
 
     total_elapsed = round(time.monotonic() - run_t0, 2)
     print(format_run_summary(results, metrics, total_elapsed_s=total_elapsed, dry_run=args.dry_run))

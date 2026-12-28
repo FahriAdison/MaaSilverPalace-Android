@@ -240,8 +240,9 @@ class StaminaReadReco(CustomRecognition):
             return CustomRecognition.AnalyzeResult(
                 box=(945, 22, 85, 30), detail={"current": cur, "max": max_v, "runs_at_30": runs}
             )
-        self.logger.warn(f"Vitality tidak terbaca jelas (raw='{joined}') — lanjut keluar aman")
-        return CustomRecognition.AnalyzeResult(box=(945, 22, 10, 10), detail={"raw": joined})
+        self.metrics.setdefault("vitality", "unknown")
+        self.logger.warn(f"Vitality tidak terbaca jelas (raw='{joined}') — status=unknown, lanjut keluar aman")
+        return CustomRecognition.AnalyzeResult(box=(945, 22, 10, 10), detail={"status": "unknown", "raw": joined})
 
 
 class AchievementsClaimActiveReco(CustomRecognition):
@@ -308,8 +309,9 @@ class FreeTimeReadReco(CustomRecognition):
             self.metrics["waktu_luang"] = f"{cur}/{max_v}"
             self.logger.ocr(f"Waktu Luang: {cur}/{max_v} (read-only)")
             return CustomRecognition.AnalyzeResult(box=(965, 22, 105, 32), detail={"current": cur, "max": max_v})
-        self.logger.warn(f"Waktu Luang tidak terbaca jelas (raw='{joined}')")
-        return CustomRecognition.AnalyzeResult(box=(965, 22, 10, 10), detail={"raw": joined})
+        self.metrics.setdefault("waktu_luang", "unknown")
+        self.logger.warn(f"Waktu Luang tidak terbaca jelas (raw='{joined}') — status=unknown")
+        return CustomRecognition.AnalyzeResult(box=(965, 22, 10, 10), detail={"status": "unknown", "raw": joined})
 
 
 class EventTabBlockedReco(CustomRecognition):
@@ -369,6 +371,8 @@ def build_tasker(
     farm_config: Optional[FarmConfig] = None,
     gambit_config: Optional[GambitConfig] = None,
     *,
+    partner_max_avatars: int = 5,
+    partner_check_outing: bool = True,
     mask_uid: bool = True,
 ) -> tuple[Resource, Tasker, PipelineLogSink]:
     ensure_ocr_symlink(logger)
@@ -395,7 +399,16 @@ def build_tasker(
     res.register_custom_action("SP_GambitWalkToTable", GambitWalkToTableAction(logger, device_target))
     res.register_custom_action("SP_GambitAdvisorRun", GambitAdvisorAction(logger, gambit_config, shared_metrics))
     res.register_custom_action("SP_ExploreClaimAll", ExploreClaimAction(logger, shared_metrics, mask_uid=mask_uid))
-    res.register_custom_action("SP_PartnerSafeCheck", PartnerSafeCheckAction(logger, shared_metrics, mask_uid=mask_uid))
+    res.register_custom_action(
+        "SP_PartnerSafeCheck",
+        PartnerSafeCheckAction(
+            logger,
+            shared_metrics,
+            max_avatars=partner_max_avatars,
+            check_outing=partner_check_outing,
+            mask_uid=mask_uid,
+        ),
+    )
     res.register_custom_action("SP_ProgressCollect", ProgressTrackerAction(logger, shared_metrics))
     res.register_custom_action("SP_AuditCollect", AuditTalentPolaAction(logger, shared_metrics))
     if not res.post_bundle(str(resource_dir)).wait().succeeded:

@@ -54,11 +54,11 @@ def has_equestrian_red_dot(img: np.ndarray) -> bool:
 
 
 def count_pola_ten_crystal_rows(ocr_items: list[tuple[list[int], str]]) -> int:
-    """Count distinct Pola Tempur rows showing an unclaimed '10' Crystal badge."""
+    """Count distinct Pola Tempur rows showing an unclaimed '10' (or '10 Crystal') badge."""
     ys: list[int] = []
     for box, txt in ocr_items:
         clean = txt.strip()
-        if not re.fullmatch(r"1[0O]", clean):
+        if not re.fullmatch(r"1[0O](?:\s*(?:crystal|kristal))?", clean, flags=re.IGNORECASE):
             continue
         cy = box[1] + (box[3] // 2 if len(box) >= 4 else 0)
         if all(abs(cy - prev) >= 50 for prev in ys):

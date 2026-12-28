@@ -40,7 +40,7 @@ MENU_OPEN_BTN = (1190, 44)
 HOME_ICON_BTN = (1124, 39)
 CLOSE_STAR_BTN = (1184, 39)
 
-DAILY_TRIAL_VITALITY_ROI = [900, 15, 148, 45]  # stops left of '+' refill icon
+DAILY_TRIAL_VITALITY_ROI = [900, 15, 126, 45]  # x_end=1026, stops strictly left of '+' refill icon (~1033)
 PERSIAPAN_HARIAN_BTN = (155, 276)
 STAGE_CARD_GO_BTN = {
     "Combat Training": (566, 301),
@@ -390,9 +390,16 @@ class FarmAjangUjiAction(CustomAction):
             if "tekan area" in joined or "ketuk area" in joined:
                 self._tap(ctrl, *OVERLAY_TAP_DISMISS)
                 time.sleep(1.3)
+                after = self._grab(ctrl)
+                if after is not None:
+                    after_txt = " ".join(x[2] for x in _ocr_items(context, after)).lower()
+                    if "vitality akan dikonsumsi" in after_txt or "hadiah 2x lipat" in after_txt:
+                        self.logger.warn("Dialog klaim beacon masih terbuka setelah tap — return 0")
+                        return 0
                 return want_vit
             time.sleep(1.0)
-        return want_vit
+        self.logger.warn("Klaim beacon tidak terkonfirmasi (unknown) — return 0")
+        return 0
 
     def _fight_stage(self, context: Any, ctrl: Any, stage_name: str, prompt_box: list[int], tier: int) -> tuple[bool, int]:
         self._tap(ctrl, prompt_box[0] + prompt_box[2] // 2, prompt_box[1] + prompt_box[3] // 2)
@@ -461,7 +468,8 @@ class FarmAjangUjiAction(CustomAction):
                     self.logger.warn(f"{stage_name} #{chosen} gagal")
                     return False, chosen
                 if miss >= 3:
-                    return True, chosen
+                    self.logger.warn(f"{stage_name} #{chosen}: indikator arena hilang 3x tanpa konfirmasi selesai (unknown)")
+                    return False, chosen
         self.logger.warn(f"{stage_name} #{chosen} timeout")
         return False, chosen
 
@@ -470,9 +478,10 @@ class FarmAjangUjiAction(CustomAction):
         img0 = self._grab(ctrl)
         start_vit = parse_vitality([x[2] for x in _ocr_items(context, img0, DAILY_TRIAL_VITALITY_ROI)]) if img0 is not None else -1
         if start_vit < 0:
-            self.logger.warn("Vitality tidak terbaca jelas di Persiapan Harian — skip aman")
-            self.metrics["farm_summary"] = "skipped(vitality_unreadable)"
-            return True
+            self.logger.warn("Vitality tidak terbaca jelas di Persiapan Harian — batal aman (unknown)")
+            self.metrics["vitality"] = "unknown"
+            self.metrics["farm_summary"] = "unknown(vitality_unreadable)"
+            return False
         self.metrics.setdefault("vitality_start", f"{start_vit}/240")
         self.metrics["vitality"] = f"{start_vit}/240"
         if start_vit < 30:

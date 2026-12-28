@@ -35,7 +35,8 @@ def parse_stage_plan(texts: list[str]) -> str:
     m_prog = re.search(r"\b(\d+\s*/\s*\d+)\b", joined)
     phase = f"Fase {m_phase.group(1)}" if m_phase else "Fase ?"
     prog = m_prog.group(1).replace(" ", "") if m_prog else "?"
-    has_100 = "100" in joined
+    # Match standalone '100' reward token only (ignore '1000', '100%', '50/100', '100hr').
+    has_100 = bool(re.search(r"(?<![\d/])100(?![\d/%a-zA-Z])", joined))
     rew = " (+100 Crystal)" if has_100 else ""
     return f"{phase} {prog}{rew}"
 

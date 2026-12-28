@@ -33,12 +33,16 @@ class AppConfig:
     enabled_tasks: list[str] = field(default_factory=lambda: list(DEFAULT_ENABLED_TASKS))
     mask_uid: bool = True
     save_report_json: bool = True
-    coffee_stage: int = 1
+    coffee_stage: int = 0  # 0=auto (selaras config.example.json)
     coffee_max_runs: int = 3
     coffee_skip_reward: bool = False
     farm_stage: str = "both"
     farm_vitality: int = 180
     farm_tier: str = "auto"
+    partner_max_avatars: int = 5
+    partner_check_outing: bool = True
+    progress_enabled: bool = False
+    audit_enabled: bool = False
     source_path: Optional[Path] = None
 
 
@@ -98,5 +102,20 @@ def load_config(path: Optional[Path] = None) -> AppConfig:
             cfg.farm_vitality = max(0, farm["vitality"])
         if str(farm.get("tier", "auto")) in ("auto", "1", "2", "3"):
             cfg.farm_tier = str(farm["tier"])
+
+    partner = raw.get("partner")
+    if isinstance(partner, dict):
+        if isinstance(partner.get("max_avatars"), int):
+            cfg.partner_max_avatars = max(1, partner["max_avatars"])
+        if isinstance(partner.get("check_outing"), bool):
+            cfg.partner_check_outing = partner["check_outing"]
+
+    progress = raw.get("progress")
+    if isinstance(progress, dict) and isinstance(progress.get("enabled"), bool):
+        cfg.progress_enabled = progress["enabled"]
+
+    audit = raw.get("audit")
+    if isinstance(audit, dict) and isinstance(audit.get("enabled"), bool):
+        cfg.audit_enabled = audit["enabled"]
 
     return cfg

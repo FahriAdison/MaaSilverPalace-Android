@@ -64,7 +64,7 @@ INTERACT_PROMPT_ROI = [670, 330, 210, 110]
 @dataclass
 class CoffeeConfig:
     max_runs: int = 3
-    stage: int = 1  # 1..6 (1='Panduan Pemula' safest default), 0=highest unlocked
+    stage: int = 0  # 0=highest unlocked ('auto', selaras config.example.json), 1..6 explicit
     skip_reward: bool = False
     match_timeout_s: float = 125.0
     no_progress_timeout_s: float = 28.0
@@ -331,16 +331,19 @@ class CoffeeSessionLoopAction(CustomAction):
         if img2 is None:
             return False, free_time, 0
         cost_texts = _ocr_texts(context, img2, LOBBY_COST_ROI)
-        cost = parse_cost(cost_texts) or (4 if idx == 0 else 6)
+        cost = parse_cost(cost_texts)
+        if cost is None:
+            self.logger.warn(f"Biaya stage #{idx + 1} gagal dibaca (raw={cost_texts}) — batal aman (nol fallback asumsi)")
+            return False, free_time, 0
         self.logger.ocr(f"Stage terpilih #{idx + 1} (biaya Waktu Luang={cost}, raw={cost_texts})")
 
-        if not self.config.skip_reward:
-            if free_time < 0:
-                self.logger.skip("Waktu Luang tidak terbaca jelas — tolak mulai demi keamanan")
-                return False, free_time, cost
-            if free_time < cost:
-                self.logger.skip(f"Waktu Luang ({free_time}) < biaya stage ({cost}) — auto-skip Kedai Kopi!")
-                return False, free_time, cost
+        # Always verify free_time >= cost before starting a match, even when skip_reward=True.
+        if free_time < 0:
+            self.logger.skip("Waktu Luang tidak terbaca jelas — tolak mulai demi keamanan")
+            return False, free_time, cost
+        if free_time < cost:
+            self.logger.skip(f"Waktu Luang ({free_time}) < biaya stage ({cost}) — auto-skip Kedai Kopi!")
+            return False, free_time, cost
 
         if self._check_redline(context, img2):
             return False, free_time, cost
@@ -442,8 +445,11 @@ class CoffeeSessionLoopAction(CustomAction):
 
     def _handle_settlement(
         self, context: Any, ctrl: Any, img: np.ndarray, default_cost: int
-    ) -> tuple[bool, int]:
-        """Handle 'Operasional Selesai' / 'Operasional Gagal'. Returns (claimed, cost_spent)."""
+    ) -> tuple[str, int]:
+        """Handle 'Operasional Selesai' / 'Operasional Gagal'. Returns (state, cost_spent).
+
+        state is strictly one of: 'claimed', 'skipped', or 'unknown'.
+        """
         header = " ".join(_ocr_texts(context, img, SETTLEMENT_HEADER_ROI)).lower()
         ft_parsed = parse_free_time(_ocr_texts(context, img, SETTLEMENT_FREETIME_ROI))
         free_time = ft_parsed[0] if ft_parsed else -1
@@ -454,17 +460,24 @@ class CoffeeSessionLoopAction(CustomAction):
             self.logger.warn("Kedai Kopi: Operasional Gagal — klik Keluar")
             ctrl.post_click(*SETTLEMENT_FAIL_EXIT_BTN).wait()
             time.sleep(2.4)
-            return False, 0
+            return "skipped", 0
 
         cost_texts = _ocr_texts(context, img, SETTLEMENT_COST_ROI)
-        cost = parse_cost(cost_texts) or default_cost
+        parsed_cost = parse_cost(cost_texts)
+        cost = parsed_cost if parsed_cost is not None else default_cost
         self.logger.ocr(f"Settlement Kedai Kopi: header='{header}', biaya={cost}, waktu_luang={free_time}")
+        if cost <= 0:
+            self.logger.warn(f"Biaya settlement tidak valid ({cost_texts}) — skip klaim aman")
+            ctrl.post_click(*SETTLEMENT_SKIP_EXIT_BTN).wait()
+            time.sleep(2.4)
+            return "unknown", 0
 
         can_claim = (not self.config.skip_reward) and free_time >= cost and cost > 0
         if can_claim and not self._check_redline(context, img):
             self.logger.step(f"Klaim Hadiah Kedai Kopi (biaya {cost} Waktu Luang)...")
             ctrl.post_click(*SETTLEMENT_CLAIM_BTN).wait()
             time.sleep(2.4)
+            confirmed = False
             # Dismiss any real 'Diperoleh' overlay or exit back to Lobby safely.
             # NEVER match 'Item Diperoleh' (which is static text on 'Operasional Selesai').
             for _ in range(5):
@@ -473,6 +486,7 @@ class CoffeeSessionLoopAction(CustomAction):
                     break
                 lobby_hdr = " ".join(_ocr_texts(context, post_img, [80, 68, 220, 52])).lower()
                 if "operasional biasa" in lobby_hdr:
+                    confirmed = True
                     break
                 refill_box = _ocr_first_box(context, post_img, [340, 505, 280, 75], r"(?i)^(batal|cancel)$")
                 refill_hdr = " ".join(_ocr_texts(context, post_img, [200, 100, 560, 120])).lower()
@@ -481,20 +495,23 @@ class CoffeeSessionLoopAction(CustomAction):
                     bx, by, bw, bh = refill_box
                     ctrl.post_click(bx + bw // 2, by + bh // 2).wait()
                     time.sleep(1.4)
-                    continue
+                    return "unknown", 0
                 overlay_txt = " ".join(_ocr_texts(context, post_img, [240, 120, 800, 580])).lower()
                 if any(k in overlay_txt for k in ("tekan area", "ketuk area", "berhasil diklaim", "tap anywhere", "tap blank")):
                     self.logger.match("Tutup overlay 'Diperoleh' setelah klaim Kedai Kopi")
                     ctrl.post_click(*OVERLAY_TAP_DISMISS).wait()
+                    confirmed = True
                     time.sleep(1.5)
                     continue
-                # If still on settlement screen after claiming, press safe left exit button
                 if "operasional selesai" in " ".join(_ocr_texts(context, post_img, SETTLEMENT_HEADER_ROI)).lower():
                     ctrl.post_click(*SETTLEMENT_SKIP_EXIT_BTN).wait()
                     time.sleep(2.4)
                     continue
                 time.sleep(0.8)
-            return True, cost
+            if confirmed:
+                return "claimed", cost
+            self.logger.warn("Settlement Kedai Kopi tidak terkonfirmasi sesudah klik klaim -> status=unknown")
+            return "unknown", 0
 
         self.logger.skip(
             f"Skip klaim hadiah Kedai Kopi (skip_reward={self.config.skip_reward}, "
@@ -502,10 +519,10 @@ class CoffeeSessionLoopAction(CustomAction):
         )
         ctrl.post_click(*SETTLEMENT_SKIP_EXIT_BTN).wait()
         time.sleep(2.4)
-        return False, 0
+        return "skipped", 0
 
-    def _run_one_match(self, context: Any, ctrl: Any, stage_cost: int) -> tuple[bool, bool, int]:
-        """Run one match until settlement. Returns (ok, claimed, served_cups)."""
+    def _run_one_match(self, context: Any, ctrl: Any, stage_cost: int) -> tuple[bool, str, int]:
+        """Run one match until settlement. Returns (ok, claim_state, served_cups)."""
         t0 = time.monotonic()
         last_progress = t0
         served = 0
@@ -521,20 +538,20 @@ class CoffeeSessionLoopAction(CustomAction):
                 continue
             tick += 1
 
-            # Check lobby return (unexpectedly exited)
+            # Check lobby return (unexpectedly exited without settlement -> unknown, not ok)
             if tick % 4 == 0:
                 lobby_hdr = " ".join(_ocr_texts(context, img, [80, 68, 220, 52])).lower()
                 if any(k in lobby_hdr for k in LOBBY_TAB_KEYWORDS):
-                    self.logger.warn("Kembali ke Lobby Kedai Kopi tanpa layar settlement")
-                    return True, False, served
+                    self.logger.warn("Kembali ke Lobby Kedai Kopi tanpa layar settlement (status=unknown)")
+                    return False, "unknown", served
 
             # Check settlement header with 2-frame debounce to avoid mid-animation false hits
             center_hdr = " ".join(_ocr_texts(context, img, SETTLEMENT_HEADER_ROI)).lower()
             if any(k in center_hdr for k in SETTLEMENT_KEYWORDS):
                 settlement_streak += 1
                 if settlement_streak >= 2:
-                    claimed, _spent = self._handle_settlement(context, ctrl, img, stage_cost)
-                    return True, claimed, served
+                    claim_state, _spent = self._handle_settlement(context, ctrl, img, stage_cost)
+                    return (claim_state != "unknown"), claim_state, served
                 time.sleep(0.45)
                 continue
             settlement_streak = 0
@@ -563,10 +580,10 @@ class CoffeeSessionLoopAction(CustomAction):
             if time.monotonic() - last_progress >= self.config.no_progress_timeout_s:
                 _save_debug_frame(img, "debug_stuck", self.logger, mask_uid=self.mask_uid)
                 self._exit_match_force(context, ctrl)
-                return False, False, served
+                return False, "unknown", served
 
         self._exit_match_force(context, ctrl)
-        return False, False, served
+        return False, "unknown", served
 
     def _exit_lobby_to_world(self, context: Any, ctrl: Any) -> None:
         # Strictly verify we are on the Lobby screen before clicking Close X (1184, 39),
@@ -621,14 +638,20 @@ class CoffeeSessionLoopAction(CustomAction):
         ctrl = context.tasker.controller
         runs_done = 0
         claimed_total = 0
+        skipped_total = 0
+        unknown_total = 0
         cups_total = 0
         skipped_reason = ""
+        overall_ok = True
 
         try:
             for run_idx in range(max(0, self.config.max_runs)):
                 ok_start, free_time, cost = self._select_stage(context, ctrl)
                 if not ok_start:
                     skipped_reason = f"stop_before_run_{run_idx + 1}(waktu_luang={free_time},cost={cost})"
+                    if self.config.max_runs > 0 and (cost == 0 or free_time < 0):
+                        unknown_total += 1
+                        overall_ok = False
                     break
 
                 self.logger.step(f"Memulai sesi Kedai Kopi #{run_idx + 1}/{self.config.max_runs} (cost={cost})...")
@@ -646,21 +669,27 @@ class CoffeeSessionLoopAction(CustomAction):
                         break
                     time.sleep(1.0)
 
-                ok_match, claimed, cups = self._run_one_match(context, ctrl, cost)
+                ok_match, claim_state, cups = self._run_one_match(context, ctrl, cost)
                 runs_done += 1
                 cups_total += cups
-                if claimed:
+                if claim_state == "claimed":
                     claimed_total += 1
-                self.logger.done(f"Sesi #{run_idx + 1} selesai: ok={ok_match}, claimed={claimed}, cups={cups}")
-                if not ok_match:
-                    skipped_reason = f"match_{run_idx + 1}_incomplete"
+                elif claim_state == "skipped":
+                    skipped_total += 1
+                else:
+                    unknown_total += 1
+                self.logger.done(f"Sesi #{run_idx + 1} selesai: ok={ok_match}, state={claim_state}, cups={cups}")
+                if not ok_match or claim_state == "unknown":
+                    skipped_reason = f"match_{run_idx + 1}_{claim_state}"
+                    overall_ok = False
                     break
                 time.sleep(1.5)
         finally:
             self.metrics["coffee_summary"] = (
-                f"runs={runs_done}, claimed={claimed_total}, cups={cups_total}"
+                f"runs={runs_done}, claimed={claimed_total}, skipped={skipped_total}, "
+                f"unknown={unknown_total}, cups={cups_total}"
                 + (f", note={skipped_reason}" if skipped_reason else "")
             )
             self._exit_lobby_to_world(context, ctrl)
 
-        return True
+        return overall_ok

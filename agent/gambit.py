@@ -110,6 +110,23 @@ def evaluate_best_hand(card_tokens: list[str]) -> tuple[str, list[str]]:
     return HAND_RANKS[best_key[0]], best_tokens
 
 
+def evaluate_best_hand_checked(
+    card_tokens: list[str],
+    confidences: Optional[list[float]] = None,
+    *,
+    min_confidence: float = 0.75,
+) -> tuple[str, list[str]]:
+    """Confidence-gated hand evaluator: returns ('unknown', []) on low confidence or invalid tokens."""
+    if not card_tokens:
+        return "unknown", []
+    if confidences is not None and (len(confidences) != len(card_tokens) or any(c < min_confidence for c in confidences)):
+        return "unknown", []
+    try:
+        return evaluate_best_hand(card_tokens)
+    except ValueError:
+        return "unknown", []
+
+
 def _ocr_texts(context: Any, img: np.ndarray, roi: list[int]) -> list[str]:
     detail = context.run_recognition("OCR", img, {"OCR": {"recognition": "OCR", "roi": roi}})
     return [
@@ -197,8 +214,9 @@ class GambitAdvisorAction(CustomAction):
         self.logger.ocr(f"Scarlet Gambit [mode={self.config.mode}]: lawan='{opp_txt[:40]}', progres='{prog_txt[:40]}', waktu_luang='{ft_raw}'")
         self.metrics["gambit_summary"] = f"mode={self.config.mode}, progress={prog_txt[:36] or 'unknown'}"
 
-        # 2-frame debounce confirming lobby header before clicking Close X (1184, 39)
+        # 2-frame header consensus + valid state check before reporting advisor summary.
         streak = 0
+        confirmed = False
         for _ in range(3):
             cur = ctrl.post_screencap().wait().get()
             if cur is None:
@@ -207,10 +225,16 @@ class GambitAdvisorAction(CustomAction):
             if "scarlet" in hdr or "gambit" in hdr:
                 streak += 1
                 if streak >= 2:
+                    confirmed = True
                     ctrl.post_click(*LOBBY_CLOSE_BTN).wait()
                     time.sleep(1.8)
                     break
             else:
                 streak = 0
             time.sleep(0.4)
+
+        if not confirmed or (not m_ft and not prog_txt):
+            self.metrics["gambit_summary"] = f"mode={self.config.mode}, status=unknown"
+            self.logger.warn("State Scarlet Gambit tidak meyakinkan (consensus/OCR gagal) -> status=unknown")
+            return False
         return True
